@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Lemingue
+Exec=qmlscene %U qml/Main.qml
+Comment=Native Lemmy client
+Icon=assets/logo.svg
+Terminal=false
+Type=Application
+X-Lomiri-Touch=true
+X-Lomiri-Splash-Image=assets/logo.svg
+X-Lomiri-Splash-Show-Header=false
+X-Lomiri-Single-Instance=true

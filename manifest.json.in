@@ -1,0 +1,15 @@
+{
+    "name": "lemingue.ut",
+    "description": "Native Lemmy client for Ubuntu Touch",
+    "architecture": "$ENV{ARCH}",
+    "title": "Lemingue",
+    "hooks": {
+        "lemingue": {
+            "apparmor": "lemingue.apparmor",
+            "desktop": "lemingue.desktop"
+        }
+    },
+    "version": "0.1.0",
+    "maintainer": "Your Name <you@example.com>",
+    "framework": "$ENV{CLICK_FRAMEWORK}"
+}
