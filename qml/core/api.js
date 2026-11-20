@@ -1,0 +1,165 @@
+// Lemmy HTTP client. Plain JS so it can be tested with Node; no QML types here.
+
+function normalizeInstance(value) {
+    var s = String(value === undefined || value === null ? "" : value).trim()
+    s = s.replace(/\/+$/, "")
+    if (!s) return ""
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s
+    return s
+}
+
+function host(instance) {
+    return normalizeInstance(instance).replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+}
+
+function isLoopback(hostname) {
+    var h = hostname.toLowerCase()
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]"
+}
+
+// Returns an error message, or "" when the instance is safe to talk to.
+// Session tokens are sent to this host, so reject anything ambiguous
+// (embedded credentials, spaces, non-http schemes) and plain HTTP off-device.
+function instanceProblem(value) {
+    var s = normalizeInstance(value)
+    if (!s) return "Enter an instance address"
+    if (/[\s\x00-\x1f]/.test(s)) return "Enter a valid instance address"
+
+    var match = /^([a-z][a-z0-9+.-]*):\/\/([^\/?#]+)(\/[^?#]*)?$/i.exec(s)
+    if (!match) return "Enter a valid instance address"
+
+    var scheme = match[1].toLowerCase()
+    if (scheme !== "https" && scheme !== "http") {
+        return "Only http and https instances are supported"
+    }
+
+    var authority = match[2]
+    if (authority.indexOf("@") >= 0) return "Instance addresses cannot contain a username"
+
+    var hostname = authority
+    var colon = authority.lastIndexOf(":")
+    if (colon >= 0 && authority.charAt(authority.length - 1) !== "]") {
+        var port = authority.substring(colon + 1)
+        if (!/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+            return "Enter a valid port"
+        }
+        hostname = authority.substring(0, colon)
+    }
+
+    if (!/^\[[0-9a-f:.]+\]$/i.test(hostname) &&
+        !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(hostname)) {
+        return "Enter a valid instance address"
+    }
+    if (hostname.indexOf("..") >= 0) return "Enter a valid instance address"
+
+    if (scheme === "http" && !isLoopback(hostname)) {
+        return "Use https:// for remote instances"
+    }
+    return ""
+}
+
+function buildUrl(instance, path, params) {
+    var base = normalizeInstance(instance)
+    if (!base) return ""
+    var url = base + "/api/v3/" + path
+    var parts = []
+    params = params || {}
+    for (var key in params) {
+        var value = params[key]
+        if (value === undefined || value === null || value === "") continue
+        parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(value))
+    }
+    return parts.length > 0 ? url + "?" + parts.join("&") : url
+}
+
+var errorMessages = {
+    incorrect_login: "Incorrect username or password",
+    missing_totp_token: "This account requires a two-factor code",
+    password_incorrect: "Incorrect password"
+}
+
+function requestError(xhr) {
+    try {
+        var data = JSON.parse(xhr.responseText)
+        if (data && data.error) return errorMessages[data.error] || data.error
+    } catch (e) {
+        // Not a JSON error body; fall through to the status code.
+    }
+    return "Request failed (" + xhr.status + ")"
+}
+
+function request(instance, method, path, body, callback) {
+    var problem = instanceProblem(instance)
+    if (problem) {
+        callback(problem)
+        return
+    }
+
+    var url = buildUrl(instance, path)
+    if (!url) {
+        callback("Enter an instance address")
+        return
+    }
+
+    var finished = false
+    function finish(error, data) {
+        if (finished) return
+        finished = true
+        callback(error, data)
+    }
+
+    var xhr = new XMLHttpRequest()
+    xhr.timeout = 20000
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState !== XMLHttpRequest.DONE) return
+        if (xhr.status >= 200 && xhr.status < 300) {
+            var data
+            try {
+                data = JSON.parse(xhr.responseText)
+            } catch (e) {
+                finish("Unexpected response from " + host(instance))
+                return
+            }
+            finish(null, data)
+        } else if (xhr.status === 0) {
+            finish("Can't reach " + host(instance))
+        } else {
+            finish(requestError(xhr))
+        }
+    }
+    xhr.ontimeout = function() {
+        finish("Request timed out")
+    }
+    xhr.open(method, url)
+    xhr.setRequestHeader("Accept", "application/json")
+    if (body) xhr.setRequestHeader("Content-Type", "application/json")
+    xhr.send(body ? JSON.stringify(body) : null)
+}
+
+function login(instance, username, password, callback) {
+    request(instance, "POST", "user/login", {
+        username_or_email: username,
+        password: password
+    }, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.jwt) {
+            callback("Login failed: unexpected response")
+            return
+        }
+        callback(null, data.jwt)
+    })
+}
+
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+        normalizeInstance: normalizeInstance,
+        host: host,
+        instanceProblem: instanceProblem,
+        buildUrl: buildUrl,
+        request: request,
+        login: login
+    }
+}

@@ -1,22 +1,119 @@
 import QtQuick 2.7
 import Lomiri.Components 1.3
+import Qt.labs.settings 1.0
+import "core/accounts.js" as Accounts
+import "pages"
 
 MainView {
-    id: root
+    id: app
     objectName: "mainView"
     applicationName: "lemingue.ut"
+    anchorToKeyboard: true
 
     width: units.gu(45)
     height: units.gu(75)
 
-    Page {
-        header: PageHeader {
-            title: i18n.tr("Lemingue")
-        }
+    property var accounts: []
+    property int defaultIndex: 0
+    readonly property var defaultAccount: accounts.length > 0
+        ? accounts[Math.min(defaultIndex, accounts.length - 1)]
+        : null
 
-        Label {
-            anchors.centerIn: parent
-            text: i18n.tr("Skeleton ready for the first feature")
+    // UT has no Secret Service/keyring available to confined apps, so the
+    // platform boundary is AppArmor confinement: other confined apps cannot
+    // read this settings file. Tokens never go into logs, URLs or the password
+    // field, and sign-out removes them. At-rest protection beyond that is the
+    // device's opt-in fscrypt encryption, not something the app can provide.
+    // shortcut: plaintext app-private token storage; move to a platform
+    // keyring if UT exposes one to confined apps.
+    Settings {
+        id: settings
+        category: "lemingue"
+        property string accountsJson: "[]"
+        property int defaultAccount: 0
+    }
+
+    function start() {
+        accounts = Accounts.parse(settings.accountsJson)
+        defaultIndex = Accounts.clampIndex(settings.defaultAccount, accounts.length)
+        if (defaultAccount) {
+            pageStack.push(homeComponent)
+        } else {
+            pageStack.push(onboardingComponent)
+        }
+    }
+
+    function persist() {
+        settings.accountsJson = JSON.stringify(accounts)
+        settings.defaultAccount = defaultIndex
+    }
+
+    function addAccount(account) {
+        var next = accounts.slice()
+        var index = Accounts.indexOf(next, account)
+        if (index >= 0) {
+            next[index] = account
+        } else {
+            next.push(account)
+            index = next.length - 1
+        }
+        accounts = next
+        defaultIndex = index
+        persist()
+    }
+
+    function signOut() {
+        if (accounts.length === 0) return
+        var next = accounts.slice()
+        next.splice(Math.min(defaultIndex, next.length - 1), 1)
+        accounts = next
+        defaultIndex = 0
+        persist()
+    }
+
+    function resetToHome() {
+        pageStack.clear()
+        pageStack.push(homeComponent)
+    }
+
+    function resetToOnboarding() {
+        pageStack.clear()
+        pageStack.push(onboardingComponent)
+    }
+
+    PageStack {
+        id: pageStack
+        anchors.fill: parent
+
+        Component.onCompleted: app.start()
+    }
+
+    Component {
+        id: onboardingComponent
+        OnboardingPage {
+            onInstanceChosen: pageStack.push(loginComponent, { instance: instance })
+        }
+    }
+
+    Component {
+        id: loginComponent
+        LoginPage {
+            onLoggedIn: {
+                app.addAccount(account)
+                // Defer: the login page is destroyed by resetToHome().
+                Qt.callLater(app.resetToHome)
+            }
+        }
+    }
+
+    Component {
+        id: homeComponent
+        HomePage {
+            account: app.defaultAccount
+            onSignOutRequested: {
+                app.signOut()
+                if (!app.defaultAccount) Qt.callLater(app.resetToOnboarding)
+            }
         }
     }
 }

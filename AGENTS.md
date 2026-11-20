@@ -11,6 +11,9 @@ decisions change.
   features, options, or abstractions.
 - Follow Ubuntu Touch design guidelines and use the Lomiri toolkit.
 - Reuse native/Ubuntu Touch facilities instead of reimplementing them.
+- On launch: if one or more accounts are saved, open the default account view;
+  otherwise show onboarding (enter an instance, or pick from the popular
+  instance list, then log in).
 
 ## Stack
 
@@ -20,6 +23,17 @@ decisions change.
 - CMake + Clickable, builder `pure-qml-cmake`.
 - Lemmy HTTP API v3 (JSON over HTTPS). Lemmy 1.0 still serves v3 through a
   compatibility wrapper.
+- Accounts are `{ instance, username, token }`, persisted as JSON in
+  `Qt.labs.settings`; the default account is an index into that list.
+- Login uses `POST /api/v3/user/login`. Only the JWT is stored, never the
+  password.
+- Session tokens stay in the app's AppArmor-confined settings, out of logs and
+  URLs, and are removed on sign-out. UT has no Secret Service/keyring for
+  confined apps, so there is nothing stronger to use today.
+- Remote instances must use HTTPS; plain HTTP is only allowed for loopback
+  development so a token is never sent unencrypted over the network.
+- Do not add token encryption with a key bundled in the app: the key ships with
+  the click and gives no protection. Revisit when UT exposes a keyring.
 
 ## Rules
 

@@ -3,8 +3,10 @@
 A native, low-memory Lemmy client for Ubuntu Touch. Built with QML and the
 Lomiri UI toolkit, packaged as a click with [Clickable](https://clickable-ut.dev).
 
-The repository currently contains the project skeleton only: a buildable app
-that opens a single "Lemingue" page. The Lemmy integration is the next step.
+On launch Lemingue opens the default account when one is saved, otherwise it
+shows onboarding: enter an instance and log in, or pick one of the popular
+instances. Accounts are stored locally (instance, username, token). The account
+view itself is still a placeholder; the feed comes next.
 
 ## Requirements
 
@@ -70,14 +72,44 @@ device.
 clickable.yaml        # Clickable build/package configuration
 CMakeLists.txt        # installs the click package contents
 manifest.json.in      # click manifest (name, hooks, framework)
-lemingue.apparmor    # AppArmor policy (networking only)
+lemingue.apparmor     # AppArmor policy (networking only)
 lemingue.desktop      # launcher entry (qmlscene qml/Main.qml)
-qml/Main.qml          # application entry point
+qml/Main.qml          # entry point: account routing, shared app state
+qml/core/api.js       # Lemmy HTTP client (login, URL handling)
+qml/core/accounts.js  # account parsing/lookup and the popular instance list
+qml/pages/            # OnboardingPage, LoginPage, HomePage
 assets/logo.svg       # app icon and splash image
+tests/core.test.js    # Node tests for the JS core
 ```
 
 Everything under `qml/` is loaded from the installed package at runtime; no
 QML resource compilation is involved.
+
+## Security
+
+Ubuntu Touch does not currently give confined apps access to a Secret
+Service/keyring: there is no libsecret/QtKeychain backend available, and the
+AppArmor policy groups expose no such permission. AppArmor confinement is
+therefore the boundary. Lemingue keeps the session token only in its own
+confined settings file, never logs it or puts it in a URL, stores no password,
+and removes the token on sign-out.
+
+Instance addresses are validated before use. Remote instances must be HTTPS;
+plain HTTP is accepted only for loopback addresses during development, so a
+token cannot be sent unencrypted over the network.
+
+Encryption at rest beyond app confinement is a device feature: Ubuntu Touch
+24.04 supports opt-in fscrypt home encryption, which protects app data while
+the device is powered off. Without it, an attacker with root or physical access
+can read any app's data; app-level measures cannot change that.
+
+## Tests
+
+The non-UI logic is plain JavaScript and is tested with Node:
+
+```sh
+node --test tests/
+```
 
 ## Notes
 
