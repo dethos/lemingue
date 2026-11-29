@@ -15,6 +15,8 @@ Page {
     property bool loading: false
     property string error: ""
 
+    readonly property string markdownBase: account ? Api.normalizeInstance(account.instance) + "/" : ""
+
     // Root comments sit one step in from the post; deeper replies indent
     // further, capped so the text keeps a usable width.
     // shortcut: deeper replies share the deepest indent once the cap is reached.
@@ -151,11 +153,11 @@ Page {
                             font.weight: Font.DemiBold
                         }
 
-                        Label {
+                        MarkdownLabel {
                             width: parent.width
                             visible: page.postBody !== ""
-                            text: page.postBody
-                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            markdown: page.postBody
+                            baseUrl: page.markdownBase
                             color: theme.palette.normal.backgroundSecondaryText
                         }
                     }
@@ -218,12 +220,10 @@ Page {
                         font.weight: Font.DemiBold
                     }
 
-                    // shortcut: comment bodies are Markdown; shown as plain text
-                    // until a native Markdown renderer is added.
-                    Label {
+                    MarkdownLabel {
                         width: parent.width
-                        text: model.body
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        markdown: model.body
+                        baseUrl: page.markdownBase
                     }
 
                     Row {

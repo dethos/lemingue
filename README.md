@@ -12,7 +12,10 @@ an optional description, community and author, score and comment count, with
 upvote/downvote buttons. Refresh and sign out are in the header. Tapping the
 comments count opens the post's comments in the app: the post title and body,
 then the top comments as an indented thread with their own vote buttons.
-Article links still open in the browser.
+Post and comment bodies render as Markdown (emphasis, links, lists, quotes,
+code and images); wide images are scaled to the available width. Feed rows keep
+a short plain-text preview so the list stays fast. Article links still open in
+the browser.
 
 ## Requirements
 
@@ -85,7 +88,8 @@ qml/core/api.js       # Lemmy HTTP client (login, feed, comments, votes, URLs)
 qml/core/accounts.js  # account parsing/lookup and the popular instance list
 qml/core/posts.js     # maps PostView data to feed items
 qml/core/comments.js  # maps CommentView data and builds the comment thread
-qml/components/       # shared UI pieces (VoteButtons)
+qml/core/markdown.js  # image sizing and plain-text previews for Markdown
+qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel)
 qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage
 assets/logo.svg       # app icon and splash image
 tests/                # Node tests for the JS core

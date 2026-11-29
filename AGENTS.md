@@ -51,6 +51,9 @@ decisions change.
 - Do not add dependencies or new runtimes without explicit approval.
 - Keep non-UI logic (network, storage, formatting) in plain JS modules, not
   inside QML pages, so it stays testable.
+- Render post and comment Markdown with Qt's native `Text.MarkdownText` through
+  `MarkdownLabel`; do not add a Markdown library. Feed rows use a plain-text
+  preview to keep the list fast.
 - Add a small Node test (`node --test`) for non-trivial logic; QML-only changes
   need a manual check on a device or `clickable desktop`.
 - Keep changes small and reviewable. Work one step at a time.

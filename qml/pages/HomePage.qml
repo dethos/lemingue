@@ -2,6 +2,7 @@ import QtQuick 2.7
 import Lomiri.Components 1.3
 import "../core/api.js" as Api
 import "../core/posts.js" as Posts
+import "../core/markdown.js" as Markdown
 import "../components"
 
 Page {
@@ -153,12 +154,12 @@ Page {
                         font.weight: Font.DemiBold
                     }
 
-                    // shortcut: post bodies are Markdown; shown as plain text
-                    // until a native Markdown renderer is added.
+                    // shortcut: feed previews stay plain text to keep rows
+                    // compact; the full post renders Markdown on its page.
                     Label {
                         width: parent.width
-                        visible: model.body !== ""
-                        text: model.body
+                        visible: text !== ""
+                        text: Markdown.preview(model.body)
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
