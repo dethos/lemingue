@@ -27,6 +27,15 @@ decisions change.
   `Qt.labs.settings`; the default account is an index into that list.
 - Login uses `POST /api/v3/user/login`. Only the JWT is stored, never the
   password.
+- The home feed uses `GET /api/v3/post/list?type_=Subscribed&sort=Hot&limit=20`
+  with `Authorization: Bearer <jwt>` (Lemmy 0.19+). Votes use
+  `POST /api/v3/post/like` with `{ post_id, score }`.
+- Comments use `GET /api/v3/comment/list?post_id=…&sort=Top&limit=100&max_depth=8`.
+  Lemmy returns a flat list; `qml/core/comments.js` builds the tree from
+  `comment.path` and flattens it depth-first with siblings ordered by score
+  (one Top view for now). Comment votes use `POST /api/v3/comment/like` with
+  `{ comment_id, score }`.
+- Article links open in the system browser until an in-app post view exists.
 - Session tokens stay in the app's AppArmor-confined settings, out of logs and
   URLs, and are removed on sign-out. UT has no Secret Service/keyring for
   confined apps, so there is nothing stronger to use today.

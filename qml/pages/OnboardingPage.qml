@@ -9,13 +9,14 @@ Page {
     signal instanceChosen(string instance)
 
     header: PageHeader {
+        id: pageHeader
         title: i18n.tr("Lemingue")
     }
 
     ListView {
         id: list
         anchors {
-            top: header.bottom
+            top: pageHeader.bottom
             left: parent.left
             right: parent.right
             bottom: parent.bottom

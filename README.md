@@ -5,8 +5,14 @@ Lomiri UI toolkit, packaged as a click with [Clickable](https://clickable-ut.dev
 
 On launch Lemingue opens the default account when one is saved, otherwise it
 shows onboarding: enter an instance and log in, or pick one of the popular
-instances. Accounts are stored locally (instance, username, token). The account
-view itself is still a placeholder; the feed comes next.
+instances. Accounts are stored locally (instance, username, token).
+
+The account view shows the hot posts from your subscribed communities: title,
+an optional description, community and author, score and comment count, with
+upvote/downvote buttons. Refresh and sign out are in the header. Tapping the
+comments count opens the post's comments in the app: the post title and body,
+then the top comments as an indented thread with their own vote buttons.
+Article links still open in the browser.
 
 ## Requirements
 
@@ -75,11 +81,14 @@ manifest.json.in      # click manifest (name, hooks, framework)
 lemingue.apparmor     # AppArmor policy (networking only)
 lemingue.desktop      # launcher entry (qmlscene qml/Main.qml)
 qml/Main.qml          # entry point: account routing, shared app state
-qml/core/api.js       # Lemmy HTTP client (login, URL handling)
+qml/core/api.js       # Lemmy HTTP client (login, feed, comments, votes, URLs)
 qml/core/accounts.js  # account parsing/lookup and the popular instance list
-qml/pages/            # OnboardingPage, LoginPage, HomePage
+qml/core/posts.js     # maps PostView data to feed items
+qml/core/comments.js  # maps CommentView data and builds the comment thread
+qml/components/       # shared UI pieces (VoteButtons)
+qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage
 assets/logo.svg       # app icon and splash image
-tests/core.test.js    # Node tests for the JS core
+tests/                # Node tests for the JS core
 ```
 
 Everything under `qml/` is loaded from the installed package at runtime; no
@@ -96,7 +105,9 @@ and removes the token on sign-out.
 
 Instance addresses are validated before use. Remote instances must be HTTPS;
 plain HTTP is accepted only for loopback addresses during development, so a
-token cannot be sent unencrypted over the network.
+token cannot be sent unencrypted over the network. Authenticated requests send
+the token in the `Authorization: Bearer` header (Lemmy 0.19 and newer); it is
+never put in a URL.
 
 Encryption at rest beyond app confinement is a device feature: Ubuntu Touch
 24.04 supports opt-in fscrypt home encryption, which protects app data while

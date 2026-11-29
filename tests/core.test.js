@@ -109,6 +109,177 @@ test("login refuses plain HTTP to a remote instance", () => {
     assert.strictEqual(FakeXHR.last, null)
 })
 
+const postView = {
+    post: {
+        id: 42,
+        name: "Hello Lemmy",
+        url: "https://example.com/article",
+        body: null,
+        ap_id: "https://lemmy.world/post/42"
+    },
+    creator: { name: "alice" },
+    community: { name: "test", title: "Test" },
+    counts: { score: 5, comments: 3 },
+    my_vote: 1
+}
+
+test("feed requests the subscribed posts with the token", () => {
+    FakeXHR.next = { status: 200, body: { posts: [postView] } }
+    let result
+
+    api.feed("lemmy.world", "token-123", (error, posts) => {
+        result = { error, posts }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.posts.length, 1)
+    assert.strictEqual(result.posts[0].post.name, "Hello Lemmy")
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/post/list?type_=Subscribed&sort=Hot&limit=20"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("feed rejects an unexpected response", () => {
+    FakeXHR.next = { status: 200, body: { nope: true } }
+    let result
+
+    api.feed("lemmy.world", "token-123", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
+test("vote posts the score and returns the updated view", () => {
+    FakeXHR.next = { status: 200, body: { post_view: postView } }
+    let result
+
+    api.vote("lemmy.world", "token-123", 42, -1, (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.post.id, 42)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/post/like")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), { post_id: 42, score: -1 })
+})
+
+test("vote rejects an invalid score without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.vote("lemmy.world", "token-123", 42, 2, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Invalid vote")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("vote rejects a missing post_view", () => {
+    FakeXHR.next = { status: 200, body: {} }
+    let result
+
+    api.vote("lemmy.world", "token-123", 42, 1, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
+const commentView = {
+    comment: { id: 7, content: "A reply", path: "0.7", post_id: 42 },
+    creator: { name: "bob" },
+    counts: { score: 3, child_count: 0 },
+    my_vote: -1
+}
+
+test("comments requests the top comments for a post with the token", () => {
+    FakeXHR.next = { status: 200, body: { comments: [commentView] } }
+    let result
+
+    api.comments("lemmy.world", "token-123", 42, (error, comments) => {
+        result = { error, comments }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.comments.length, 1)
+    assert.strictEqual(result.comments[0].comment.id, 7)
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/comment/list?post_id=42&sort=Top&limit=100&max_depth=8"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("comments requires a post id", () => {
+    FakeXHR.last = null
+    let result
+
+    api.comments("lemmy.world", "token-123", 0, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Missing post")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("comments rejects an unexpected response", () => {
+    FakeXHR.next = { status: 200, body: { nope: true } }
+    let result
+
+    api.comments("lemmy.world", "token-123", 42, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
+test("voteComment posts the score and returns the updated view", () => {
+    FakeXHR.next = { status: 200, body: { comment_view: commentView } }
+    let result
+
+    api.voteComment("lemmy.world", "token-123", 7, 1, (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.comment.id, 7)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/comment/like")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), { comment_id: 7, score: 1 })
+})
+
+test("voteComment rejects an invalid score without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.voteComment("lemmy.world", "token-123", 7, 2, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Invalid vote")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("voteComment rejects a missing comment_view", () => {
+    FakeXHR.next = { status: 200, body: {} }
+    let result
+
+    api.voteComment("lemmy.world", "token-123", 7, 1, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
 test("login reports rejected credentials", () => {
     FakeXHR.next = { status: 401, body: { error: "incorrect_login" } }
     let result

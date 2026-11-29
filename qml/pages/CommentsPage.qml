@@ -1,0 +1,252 @@
+import QtQuick 2.7
+import Lomiri.Components 1.3
+import "../core/api.js" as Api
+import "../core/comments.js" as Comments
+import "../components"
+
+Page {
+    id: page
+
+    property var account
+    property int postId: 0
+    property string postTitle: ""
+    property string postBody: ""
+
+    property bool loading: false
+    property string error: ""
+
+    // Root comments sit one step in from the post; deeper replies indent
+    // further, capped so the text keeps a usable width.
+    // shortcut: deeper replies share the deepest indent once the cap is reached.
+    readonly property int maxIndent: 6
+    readonly property int commentIndent: units.gu(4)
+
+    function indentFor(depth) {
+        return page.commentIndent + Math.min(depth, page.maxIndent) * units.gu(2.5)
+    }
+
+    function load() {
+        if (!account || !account.token) return
+        page.loading = true
+        page.error = ""
+        commentModel.clear()
+        Api.comments(page.account.instance, page.account.token, page.postId,
+                     function(commentsError, views) {
+            page.loading = false
+            if (commentsError) {
+                page.error = commentsError
+                return
+            }
+            var items = []
+            for (var i = 0; i < views.length; i++) {
+                items.push(Comments.toItem(views[i]))
+            }
+            var ordered = Comments.threaded(items)
+            for (var j = 0; j < ordered.length; j++) {
+                commentModel.append(ordered[j])
+            }
+        })
+    }
+
+    function vote(index, pressed) {
+        if (index < 0 || index >= commentModel.count) return
+        var item = commentModel.get(index)
+        if (item.voting) return
+
+        commentModel.setProperty(index, "voting", true)
+        Api.voteComment(page.account.instance, page.account.token, item.commentId,
+                        item.myVote === pressed ? 0 : pressed,
+                        function(voteError, view) {
+            // The list may have been refreshed while the request was in flight.
+            if (index >= commentModel.count ||
+                    commentModel.get(index).commentId !== item.commentId) return
+            if (voteError) {
+                commentModel.setProperty(index, "voting", false)
+                page.error = voteError
+                return
+            }
+            commentModel.set(index, Comments.toItem(view))
+        })
+    }
+
+    Component.onCompleted: page.load()
+
+    header: PageHeader {
+        id: pageHeader
+        title: i18n.tr("Comments")
+
+        trailingActionBar.actions: [
+            Action {
+                iconName: "reload"
+                text: i18n.tr("Refresh")
+                enabled: !page.loading
+                onTriggered: page.load()
+            }
+        ]
+    }
+
+    Item {
+        anchors {
+            top: pageHeader.bottom
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+
+        Label {
+            id: errorLabel
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: units.gu(2)
+            }
+            visible: page.error !== ""
+            text: page.error
+            wrapMode: Text.Wrap
+            color: theme.palette.normal.negative
+        }
+
+        ListModel { id: commentModel }
+
+        ListView {
+            id: list
+            anchors {
+                top: errorLabel.visible ? errorLabel.bottom : parent.top
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+            clip: true
+            model: commentModel
+
+            header: Column {
+                width: list.width
+
+                Rectangle {
+                    width: parent.width
+                    height: postColumn.height + units.gu(4)
+                    color: theme.palette.normal.base
+
+                    Column {
+                        id: postColumn
+                        x: units.gu(2)
+                        y: units.gu(2)
+                        width: parent.width - units.gu(4)
+                        spacing: units.gu(1)
+
+                        Label {
+                            width: parent.width
+                            text: i18n.tr("Post")
+                            fontSize: "small"
+                            font.weight: Font.DemiBold
+                            color: theme.palette.normal.backgroundSecondaryText
+                        }
+
+                        Label {
+                            width: parent.width
+                            text: page.postTitle
+                            textSize: Label.Large
+                            wrapMode: Text.Wrap
+                            font.weight: Font.DemiBold
+                        }
+
+                        Label {
+                            width: parent.width
+                            visible: page.postBody !== ""
+                            text: page.postBody
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            color: theme.palette.normal.backgroundSecondaryText
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: units.dp(1)
+                    color: theme.palette.normal.backgroundSecondaryText
+                    opacity: 0.2
+                }
+            }
+
+            footer: Item {
+                width: list.width
+                height: emptyLabel.visible ? emptyLabel.height + units.gu(4) : 0
+
+                Label {
+                    id: emptyLabel
+                    anchors.centerIn: parent
+                    visible: !page.loading && commentModel.count === 0 && page.error === ""
+                    text: i18n.tr("No comments yet")
+                    color: theme.palette.normal.backgroundSecondaryText
+                }
+            }
+
+            delegate: ListItem {
+                id: commentItem
+                width: list.width
+                height: commentColumn.height + units.gu(3)
+                divider.visible: true
+
+                Rectangle {
+                    x: page.indentFor(model.depth) - units.gu(1)
+                    y: units.gu(1.5)
+                    width: units.dp(1)
+                    height: commentColumn.height
+                    visible: model.depth > 0
+                    color: theme.palette.normal.backgroundSecondaryText
+                    opacity: 0.3
+                }
+
+                Column {
+                    id: commentColumn
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        topMargin: units.gu(1.5)
+                        leftMargin: page.indentFor(model.depth)
+                        rightMargin: units.gu(2)
+                    }
+                    spacing: units.gu(1)
+
+                    Label {
+                        width: parent.width
+                        text: model.creator
+                        fontSize: "small"
+                        elide: Text.ElideRight
+                        font.weight: Font.DemiBold
+                    }
+
+                    // shortcut: comment bodies are Markdown; shown as plain text
+                    // until a native Markdown renderer is added.
+                    Label {
+                        width: parent.width
+                        text: model.body
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    }
+
+                    Row {
+                        height: units.gu(4)
+                        spacing: units.gu(1)
+
+                        VoteButtons {
+                            score: model.score
+                            myVote: model.myVote
+                            interactive: !model.voting
+                            onUpvote: page.vote(index, 1)
+                            onDownvote: page.vote(index, -1)
+                        }
+                    }
+                }
+            }
+        }
+
+        ActivityIndicator {
+            anchors.centerIn: parent
+            running: page.loading && commentModel.count === 0
+            visible: running
+            z: 1
+        }
+    }
+}

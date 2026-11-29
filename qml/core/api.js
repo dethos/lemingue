@@ -75,7 +75,8 @@ function buildUrl(instance, path, params) {
 var errorMessages = {
     incorrect_login: "Incorrect username or password",
     missing_totp_token: "This account requires a two-factor code",
-    password_incorrect: "Incorrect password"
+    password_incorrect: "Incorrect password",
+    not_logged_in: "Please log in again"
 }
 
 function requestError(xhr) {
@@ -88,7 +89,7 @@ function requestError(xhr) {
     return "Request failed (" + xhr.status + ")"
 }
 
-function request(instance, method, path, body, callback) {
+function request(instance, method, path, body, token, callback) {
     var problem = instanceProblem(instance)
     if (problem) {
         callback(problem)
@@ -132,15 +133,90 @@ function request(instance, method, path, body, callback) {
     }
     xhr.open(method, url)
     xhr.setRequestHeader("Accept", "application/json")
+    if (token) xhr.setRequestHeader("Authorization", "Bearer " + token)
     if (body) xhr.setRequestHeader("Content-Type", "application/json")
     xhr.send(body ? JSON.stringify(body) : null)
+}
+
+function feed(instance, token, callback) {
+    request(instance, "GET", "post/list?type_=Subscribed&sort=Hot&limit=20",
+            null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data.posts)) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.posts)
+    })
+}
+
+function vote(instance, token, postId, score, callback) {
+    if (score !== 1 && score !== -1 && score !== 0) {
+        callback("Invalid vote")
+        return
+    }
+    request(instance, "POST", "post/like", { post_id: postId, score: score },
+            token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.post_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.post_view)
+    })
+}
+
+function comments(instance, token, postId, callback) {
+    if (!postId) {
+        callback("Missing post")
+        return
+    }
+    // shortcut: one Top-sorted page of comments; add sort options and paging later.
+    var path = "comment/list?post_id=" + encodeURIComponent(postId) +
+               "&sort=Top&limit=100&max_depth=8"
+    request(instance, "GET", path, null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data.comments)) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.comments)
+    })
+}
+
+function voteComment(instance, token, commentId, score, callback) {
+    if (score !== 1 && score !== -1 && score !== 0) {
+        callback("Invalid vote")
+        return
+    }
+    request(instance, "POST", "comment/like", { comment_id: commentId, score: score },
+            token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.comment_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.comment_view)
+    })
 }
 
 function login(instance, username, password, callback) {
     request(instance, "POST", "user/login", {
         username_or_email: username,
         password: password
-    }, function(error, data) {
+    }, null, function(error, data) {
         if (error) {
             callback(error)
             return
@@ -160,6 +236,10 @@ if (typeof module !== "undefined" && module.exports) {
         instanceProblem: instanceProblem,
         buildUrl: buildUrl,
         request: request,
+        feed: feed,
+        vote: vote,
+        comments: comments,
+        voteComment: voteComment,
         login: login
     }
 }

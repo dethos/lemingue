@@ -114,6 +114,17 @@ MainView {
                 app.signOut()
                 if (!app.defaultAccount) Qt.callLater(app.resetToOnboarding)
             }
+            onCommentsRequested: pageStack.push(commentsComponent, {
+                account: app.defaultAccount,
+                postId: postId,
+                postTitle: postTitle,
+                postBody: postBody
+            })
         }
+    }
+
+    Component {
+        id: commentsComponent
+        CommentsPage {}
     }
 }

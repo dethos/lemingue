@@ -31,13 +31,14 @@ Page {
     }
 
     header: PageHeader {
+        id: pageHeader
         title: i18n.tr("Log in")
         subtitle: Api.host(page.instance)
     }
 
     Flickable {
         anchors {
-            top: header.bottom
+            top: pageHeader.bottom
             left: parent.left
             right: parent.right
             bottom: parent.bottom
