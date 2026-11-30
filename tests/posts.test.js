@@ -11,7 +11,7 @@ const fullView = {
         body: "  A short description.  "
     },
     creator: { name: "alice", display_name: "Alice" },
-    community: { name: "test", title: "Test Community" },
+    community: { id: 9, name: "test", title: "Test Community" },
     counts: { score: 5, comments: 3 },
     my_vote: 1
 }
@@ -22,6 +22,7 @@ test("toItem maps a PostView to feed fields", () => {
         title: "Hello Lemmy",
         body: "A short description.",
         url: "https://example.com/article",
+        communityId: 9,
         community: "Test Community",
         creator: "Alice",
         score: 5,
@@ -43,6 +44,7 @@ test("toItem tolerates missing optional fields", () => {
     assert.strictEqual(item.body, "")
     assert.strictEqual(item.url, "")
     assert.strictEqual(item.creator, "bob")
+    assert.strictEqual(item.communityId, 0)
     assert.strictEqual(item.community, "news")
     assert.strictEqual(item.score, 0)
     assert.strictEqual(item.comments, 0)

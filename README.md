@@ -21,7 +21,10 @@ The header search action opens the community screen. With an empty search box
 it lists your current subscriptions; typing searches communities by name. Each
 row shows the community, its instance and subscriber count, with a button to
 subscribe, unsubscribe, or a disabled pending state while a remote
-subscription is being accepted.
+subscription is being accepted. Tapping a row opens the community preview:
+its sidebar (description, moderators, subscriber and post counts, subscribe
+button) above the community's hot posts. Community names in feed rows also open
+that preview.
 
 ## Requirements
 
@@ -96,9 +99,9 @@ qml/core/posts.js     # maps PostView data to feed items
 qml/core/comments.js  # maps CommentView data and builds the comment thread
 qml/core/communities.js # maps CommunityView data for search and subscriptions
 qml/core/markdown.js  # image sizing and plain-text previews for Markdown
-qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel)
-qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage, SearchPage
-assets/logo.svg       # app icon and splash image
+qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel, PostListItem)
+qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage, SearchPage, CommunityPage
+assets/logo.svg       # packaged app icon and splash image
 tests/                # Node tests for the JS core
 ```
 

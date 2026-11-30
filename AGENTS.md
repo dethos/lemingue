@@ -41,6 +41,12 @@ decisions change.
   `{ community_id, follow }`. Lemmy reports `Subscribed`, `NotSubscribed`, or
   `Pending` in `community_view.subscribed`; `qml/core/communities.js` maps it.
   Pending subscriptions are shown but not cancellable yet.
+- Community previews use `GET /api/v3/community?id=…` for the sidebar
+  (`community.description`, `moderators`, subscriber/post counts, subscription
+  state) and `GET /api/v3/post/list?community_id=…&sort=Hot&limit=20` for its
+  posts.
+  Feed and search rows open the preview; the shared row is
+  `qml/components/PostListItem.qml`.
 - Article links open in the system browser until an in-app post view exists.
 - Session tokens stay in the app's AppArmor-confined settings, out of logs and
   URLs, and are removed on sign-out. UT has no Secret Service/keyring for
@@ -57,9 +63,9 @@ decisions change.
 - Do not add dependencies or new runtimes without explicit approval.
 - Keep non-UI logic (network, storage, formatting) in plain JS modules, not
   inside QML pages, so it stays testable.
-- Render post and comment Markdown with Qt's native `Text.MarkdownText` through
-  `MarkdownLabel`; do not add a Markdown library. Feed rows use a plain-text
-  preview to keep the list fast.
+- Render post, comment and community-description Markdown with Qt's native
+  `Text.MarkdownText` through `MarkdownLabel`; do not add a Markdown library.
+  Feed rows use a plain-text preview to keep the list fast.
 - Add a small Node test (`node --test`) for non-trivial logic; QML-only changes
   need a manual check on a device or `clickable desktop`.
 - Keep changes small and reviewable. Work one step at a time.

@@ -445,3 +445,53 @@ test("followCommunity rejects a missing community without a request", () => {
     assert.strictEqual(result, "Missing community")
     assert.strictEqual(FakeXHR.last, null)
 })
+
+test("communityInfo requests one community with the token", () => {
+    const moderators = [{ moderator: { name: "alice" } }]
+    FakeXHR.next = {
+        status: 200,
+        body: { community_view: communityView, moderators }
+    }
+    let result
+
+    api.communityInfo("lemmy.world", "token-123", 12, (error, view, mods) => {
+        result = { error, view, moderators: mods }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.community.id, 12)
+    assert.deepStrictEqual(result.moderators, moderators)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/community?id=12")
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("communityInfo rejects a missing community without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.communityInfo("lemmy.world", "token-123", 0, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Missing community")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("communityPosts requests the hot posts for a community", () => {
+    FakeXHR.next = { status: 200, body: { posts: [postView] } }
+    let result
+
+    api.communityPosts("lemmy.world", "token-123", 12, (error, posts) => {
+        result = { error, posts }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.posts.length, 1)
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/post/list?community_id=12&sort=Hot&limit=20"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})

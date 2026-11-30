@@ -1,6 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="56" fill="#0f7a3d"/>
-  <rect x="52" y="68" width="152" height="24" rx="12" fill="#ffffff"/>
-  <rect x="52" y="116" width="112" height="24" rx="12" fill="#ffffff" opacity="0.85"/>
-  <rect x="52" y="164" width="72" height="24" rx="12" fill="#ffffff" opacity="0.7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>lemingue</title>
+  <desc>Flat lemming face on the Ubuntu shape, Ubuntu orange background.</desc>
+
+  <!-- Ubuntu shape (official squircle path, full-bleed background) -->
+  <path d="M0,256 C0,0 0,0 256,0 C512,0 512,0 512,256 C512,512 512,512 256,512 C0,512 0,512 0,256 Z" fill="#E95420"/>
+
+  <!-- ears -->
+  <circle cx="162" cy="160" r="60" fill="#FFFFFF"/>
+  <circle cx="350" cy="160" r="60" fill="#FFFFFF"/>
+  <circle cx="162" cy="160" r="30" fill="#772953"/>
+  <circle cx="350" cy="160" r="30" fill="#772953"/>
+
+  <!-- head -->
+  <circle cx="256" cy="300" r="150" fill="#FFFFFF"/>
+
+  <!-- whiskers -->
+  <g stroke="#772953" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M178,314 L126,300"/>
+    <path d="M176,338 L124,338"/>
+    <path d="M334,314 L386,300"/>
+    <path d="M336,338 L388,338"/>
+  </g>
+
+  <!-- eyes -->
+  <circle cx="207" cy="280" r="15" fill="#772953"/>
+  <circle cx="305" cy="280" r="15" fill="#772953"/>
+
+  <!-- nose -->
+  <path d="M240,318 h32 a6,6 0 0 1 5,10 l-13,16 a10,10 0 0 1 -16,0 l-13,-16 a6,6 0 0 1 5,-10 z" fill="#772953"/>
+
+  <!-- smile -->
+  <path d="M224,352 Q256,382 288,352" fill="none" stroke="#772953" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Lemmy buck teeth -->
+  <g fill="#FFFFFF" stroke="#772953" stroke-width="8">
+    <rect x="235" y="356" width="20" height="36" rx="8"/>
+    <rect x="257" y="356" width="20" height="36" rx="8"/>
+  </g>
 </svg>

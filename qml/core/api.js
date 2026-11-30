@@ -275,6 +275,47 @@ function followCommunity(instance, token, communityId, follow, callback) {
     })
 }
 
+function communityInfo(instance, token, communityId, callback) {
+    if (!communityId) {
+        callback("Missing community")
+        return
+    }
+    request(instance, "GET", "community?id=" + encodeURIComponent(communityId),
+            null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.community_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.community_view,
+                 Array.isArray(data.moderators) ? data.moderators : [])
+    })
+}
+
+function communityPosts(instance, token, communityId, callback) {
+    if (!communityId) {
+        callback("Missing community")
+        return
+    }
+    // shortcut: one Hot page of community posts; add sorting and paging later.
+    var path = "post/list?community_id=" + encodeURIComponent(communityId) +
+               "&sort=Hot&limit=20"
+    request(instance, "GET", path, null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data.posts)) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.posts)
+    })
+}
+
 function login(instance, username, password, callback) {
     request(instance, "POST", "user/login", {
         username_or_email: username,
@@ -306,6 +347,8 @@ if (typeof module !== "undefined" && module.exports) {
         subscriptions: subscriptions,
         searchCommunities: searchCommunities,
         followCommunity: followCommunity,
+        communityInfo: communityInfo,
+        communityPosts: communityPosts,
         login: login
     }
 }

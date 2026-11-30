@@ -13,6 +13,8 @@ Page {
     property string error: ""
     property int requestId: 0
 
+    signal communityRequested(int communityId)
+
     // shortcut: one page of results; add paging when these lists get long.
     function load() {
         if (!account || !account.token) return
@@ -161,6 +163,8 @@ Page {
                 width: list.width
                 height: Math.max(infoColumn.height, actionButton.height) + units.gu(4)
                 divider.visible: true
+
+                onClicked: page.communityRequested(model.communityId)
 
                 Column {
                     id: infoColumn

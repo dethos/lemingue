@@ -117,6 +117,10 @@ MainView {
             onSearchRequested: pageStack.push(searchComponent, {
                 account: app.defaultAccount
             })
+            onCommunityRequested: pageStack.push(communityComponent, {
+                account: app.defaultAccount,
+                communityId: communityId
+            })
             onCommentsRequested: pageStack.push(commentsComponent, {
                 account: app.defaultAccount,
                 postId: postId,
@@ -128,7 +132,24 @@ MainView {
 
     Component {
         id: searchComponent
-        SearchPage {}
+        SearchPage {
+            onCommunityRequested: pageStack.push(communityComponent, {
+                account: app.defaultAccount,
+                communityId: communityId
+            })
+        }
+    }
+
+    Component {
+        id: communityComponent
+        CommunityPage {
+            onCommentsRequested: pageStack.push(commentsComponent, {
+                account: app.defaultAccount,
+                postId: postId,
+                postTitle: postTitle,
+                postBody: postBody
+            })
+        }
     }
 
     Component {

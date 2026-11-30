@@ -25,6 +25,7 @@ function toItem(view) {
         title: post.name || "",
         body: body,
         url: externalUrl(post.url),
+        communityId: community.id || 0,
         community: community.title || community.name || "",
         creator: creator.display_name || creator.name || "",
         score: number(counts.score),

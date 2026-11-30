@@ -18,6 +18,18 @@ function subscription(value) {
     return "NotSubscribed"
 }
 
+function moderatorNames(moderators) {
+    var names = []
+    moderators = moderators || []
+    for (var i = 0; i < moderators.length; i++) {
+        var person = moderators[i] && moderators[i].moderator
+        if (!person) continue
+        var name = String(person.display_name || person.name || "").trim()
+        if (name) names.push(name)
+    }
+    return names
+}
+
 function toItem(view, fallbackInstance) {
     view = view || {}
     var community = view.community || {}
@@ -27,8 +39,12 @@ function toItem(view, fallbackInstance) {
         communityId: community.id || 0,
         name: community.name || "",
         title: community.title || community.name || "",
+        description: typeof community.description === "string"
+            ? community.description.trim()
+            : "",
         instance: instanceOf(community, fallbackInstance),
         subscribers: number(counts.subscribers),
+        posts: number(counts.posts),
         subscribed: subscription(view.subscribed),
         busy: false
     }
@@ -37,6 +53,7 @@ function toItem(view, fallbackInstance) {
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         toItem: toItem,
-        subscription: subscription
+        subscription: subscription,
+        moderatorNames: moderatorNames
     }
 }

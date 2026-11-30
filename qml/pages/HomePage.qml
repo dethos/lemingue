@@ -2,7 +2,6 @@ import QtQuick 2.7
 import Lomiri.Components 1.3
 import "../core/api.js" as Api
 import "../core/posts.js" as Posts
-import "../core/markdown.js" as Markdown
 import "../components"
 
 Page {
@@ -15,6 +14,7 @@ Page {
 
     signal signOutRequested()
     signal searchRequested()
+    signal communityRequested(int communityId)
     signal commentsRequested(int postId, string postTitle, string postBody)
 
     function load() {
@@ -130,95 +130,23 @@ Page {
             clip: true
             model: feedModel
 
-            delegate: ListItem {
-                id: postItem
+            delegate: PostListItem {
                 width: list.width
-                height: postColumn.height + units.gu(4)
-                divider.visible: true
+                title: model.title
+                body: model.body
+                url: model.url
+                community: model.community
+                communityId: model.communityId
+                creator: model.creator
+                score: model.score
+                myVote: model.myVote
+                commentCount: model.comments
+                voting: model.voting
 
-                onClicked: {
-                    if (model.url) page.openUrl(model.url)
-                    else page.commentsRequested(model.postId, model.title, model.body)
-                }
-
-                Column {
-                    id: postColumn
-                    anchors {
-                        top: parent.top
-                        left: parent.left
-                        right: parent.right
-                        margins: units.gu(2)
-                    }
-                    spacing: units.gu(1)
-
-                    Label {
-                        width: parent.width
-                        text: model.title
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                        font.weight: Font.DemiBold
-                    }
-
-                    // shortcut: feed previews stay plain text to keep rows
-                    // compact; the full post renders Markdown on its page.
-                    Label {
-                        width: parent.width
-                        visible: text !== ""
-                        text: Markdown.preview(model.body)
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        fontSize: "small"
-                        color: theme.palette.normal.backgroundSecondaryText
-                    }
-
-                    Label {
-                        width: parent.width
-                        text: model.community + " · " + model.creator
-                        fontSize: "small"
-                        elide: Text.ElideRight
-                        color: theme.palette.normal.backgroundSecondaryText
-                    }
-
-                    Row {
-                        height: units.gu(4)
-                        spacing: units.gu(1)
-
-                        VoteButtons {
-                            score: model.score
-                            myVote: model.myVote
-                            interactive: !model.voting
-                            onUpvote: page.vote(index, 1)
-                            onDownvote: page.vote(index, -1)
-                        }
-
-                        AbstractButton {
-                            width: units.gu(8)
-                            height: parent.height
-                            Accessible.name: i18n.tr("Comments")
-                            onClicked: page.commentsRequested(model.postId, model.title, model.body)
-
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: units.gu(0.5)
-
-                                Icon {
-                                    width: units.gu(2.5)
-                                    height: width
-                                    name: "message"
-                                    color: theme.palette.normal.backgroundSecondaryText
-                                }
-
-                                Label {
-                                    text: model.comments
-                                    fontSize: "small"
-                                    color: theme.palette.normal.backgroundSecondaryText
-                                }
-                            }
-                        }
-                    }
-                }
+                onVoteRequested: page.vote(index, pressed)
+                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body)
+                onCommunityRequested: page.communityRequested(model.communityId)
+                onLinkRequested: page.openUrl(url)
             }
         }
 

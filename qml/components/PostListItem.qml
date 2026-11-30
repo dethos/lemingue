@@ -1,0 +1,130 @@
+import QtQuick 2.7
+import Lomiri.Components 1.3
+import "../core/markdown.js" as Markdown
+
+ListItem {
+    id: root
+
+    property string title: ""
+    property string body: ""
+    property string url: ""
+    property string community: ""
+    property int communityId: 0
+    property string creator: ""
+    property int score: 0
+    property int myVote: 0
+    property int commentCount: 0
+    property bool voting: false
+
+    signal voteRequested(int pressed)
+    signal commentsRequested()
+    signal communityRequested()
+    signal linkRequested()
+
+    height: postColumn.height + units.gu(4)
+    divider.visible: true
+
+    onClicked: {
+        if (root.url) root.linkRequested()
+        else root.commentsRequested()
+    }
+
+    function escapeHtml(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+    }
+
+    function metaText() {
+        var community = escapeHtml(root.community)
+        var creator = escapeHtml(root.creator)
+        if (!community) return creator
+        if (root.communityId) community = "<a href=\"community\">" + community + "</a>"
+        return creator ? community + " · " + creator : community
+    }
+
+    Column {
+        id: postColumn
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            margins: units.gu(2)
+        }
+        spacing: units.gu(1)
+
+        Label {
+            width: parent.width
+            text: root.title
+            wrapMode: Text.Wrap
+            maximumLineCount: 3
+            elide: Text.ElideRight
+            font.weight: Font.DemiBold
+        }
+
+        // shortcut: feed previews stay plain text to keep rows compact; the
+        // full post renders Markdown on its page.
+        Label {
+            width: parent.width
+            visible: text !== ""
+            text: Markdown.preview(root.body)
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            fontSize: "small"
+            color: theme.palette.normal.backgroundSecondaryText
+        }
+
+        Label {
+            width: parent.width
+            visible: text !== ""
+            text: metaText()
+            textFormat: Text.StyledText
+            linkColor: theme.palette.normal.backgroundText
+            elide: Text.ElideRight
+            fontSize: "small"
+            color: theme.palette.normal.backgroundSecondaryText
+
+            onLinkActivated: root.communityRequested()
+        }
+
+        Row {
+            height: units.gu(4)
+            spacing: units.gu(1)
+
+            VoteButtons {
+                score: root.score
+                myVote: root.myVote
+                interactive: !root.voting
+                onUpvote: root.voteRequested(1)
+                onDownvote: root.voteRequested(-1)
+            }
+
+            AbstractButton {
+                width: units.gu(8)
+                height: parent.height
+                Accessible.name: i18n.tr("Comments")
+                onClicked: root.commentsRequested()
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: units.gu(0.5)
+
+                    Icon {
+                        width: units.gu(2.5)
+                        height: width
+                        name: "message"
+                        color: theme.palette.normal.backgroundSecondaryText
+                    }
+
+                    Label {
+                        text: root.commentCount
+                        fontSize: "small"
+                        color: theme.palette.normal.backgroundSecondaryText
+                    }
+                }
+            }
+        }
+    }
+}
