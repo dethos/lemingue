@@ -353,3 +353,95 @@ test("known instances are unique and non-empty", () => {
     assert.strictEqual(new Set(accounts.knownInstances).size, accounts.knownInstances.length)
     assert.ok(accounts.knownInstances.every((host) => host.indexOf("/") === -1))
 })
+
+const communityView = {
+    community: {
+        id: 12,
+        name: "linux",
+        title: "Linux",
+        actor_id: "https://lemmy.ml/c/linux",
+        local: true
+    },
+    subscribed: "NotSubscribed",
+    counts: { subscribers: 68967 }
+}
+
+test("subscriptions requests subscribed communities with the token", () => {
+    FakeXHR.next = { status: 200, body: { communities: [communityView] } }
+    let result
+
+    api.subscriptions("lemmy.world", "token-123", (error, communities) => {
+        result = { error, communities }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.communities.length, 1)
+    assert.strictEqual(result.communities[0].community.id, 12)
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/community/list?type_=Subscribed&sort=TopAll&limit=50"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("searchCommunities encodes the query and asks for communities", () => {
+    FakeXHR.next = { status: 200, body: { communities: [communityView] } }
+    let result
+
+    api.searchCommunities("lemmy.world", "token-123", "linux gaming", (error, communities) => {
+        result = { error, communities }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.communities.length, 1)
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/search?q=linux%20gaming&type_=Communities&sort=TopAll&limit=20"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("searchCommunities rejects an empty query without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.searchCommunities("lemmy.world", "token-123", "  ", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Enter a search")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("followCommunity posts the community and follow state", () => {
+    FakeXHR.next = { status: 200, body: { community_view: communityView } }
+    let result
+
+    api.followCommunity("lemmy.world", "token-123", 12, true, (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.community.id, 12)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/community/follow")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        community_id: 12,
+        follow: true
+    })
+})
+
+test("followCommunity rejects a missing community without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.followCommunity("lemmy.world", "token-123", 0, true, (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Missing community")
+    assert.strictEqual(FakeXHR.last, null)
+})

@@ -14,6 +14,7 @@ Page {
     property bool ready: false
 
     signal signOutRequested()
+    signal searchRequested()
     signal commentsRequested(int postId, string postTitle, string postBody)
 
     function load() {
@@ -75,6 +76,11 @@ Page {
             : ""
 
         trailingActionBar.actions: [
+            Action {
+                iconName: "find"
+                text: i18n.tr("Search")
+                onTriggered: page.searchRequested()
+            },
             Action {
                 iconName: "reload"
                 text: i18n.tr("Refresh")

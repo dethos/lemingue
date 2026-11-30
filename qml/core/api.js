@@ -212,6 +212,69 @@ function voteComment(instance, token, commentId, score, callback) {
     })
 }
 
+function subscriptions(instance, token, callback) {
+    // shortcut: one page of subscriptions; add paging when a list this long
+    // becomes a problem.
+    request(instance, "GET", "community/list?type_=Subscribed&sort=TopAll&limit=50",
+            null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data.communities)) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.communities)
+    })
+}
+
+function searchCommunities(instance, token, query, callback) {
+    var q = String(query === undefined || query === null ? "" : query).trim()
+    if (!q) {
+        callback("Enter a search")
+        return
+    }
+    var path = "search?q=" + encodeURIComponent(q) +
+               "&type_=Communities&sort=TopAll&limit=20"
+    request(instance, "GET", path, null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data.communities)) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.communities)
+    })
+}
+
+function followCommunity(instance, token, communityId, follow, callback) {
+    if (!communityId) {
+        callback("Missing community")
+        return
+    }
+    if (follow !== true && follow !== false) {
+        callback("Invalid subscription")
+        return
+    }
+    request(instance, "POST", "community/follow", {
+        community_id: communityId,
+        follow: follow
+    }, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.community_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.community_view)
+    })
+}
+
 function login(instance, username, password, callback) {
     request(instance, "POST", "user/login", {
         username_or_email: username,
@@ -240,6 +303,9 @@ if (typeof module !== "undefined" && module.exports) {
         vote: vote,
         comments: comments,
         voteComment: voteComment,
+        subscriptions: subscriptions,
+        searchCommunities: searchCommunities,
+        followCommunity: followCommunity,
         login: login
     }
 }

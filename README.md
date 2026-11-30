@@ -17,6 +17,12 @@ code and images); wide images are scaled to the available width. Feed rows keep
 a short plain-text preview so the list stays fast. Article links still open in
 the browser.
 
+The header search action opens the community screen. With an empty search box
+it lists your current subscriptions; typing searches communities by name. Each
+row shows the community, its instance and subscriber count, with a button to
+subscribe, unsubscribe, or a disabled pending state while a remote
+subscription is being accepted.
+
 ## Requirements
 
 - Ubuntu (or another Linux) machine with Docker
@@ -88,9 +94,10 @@ qml/core/api.js       # Lemmy HTTP client (login, feed, comments, votes, URLs)
 qml/core/accounts.js  # account parsing/lookup and the popular instance list
 qml/core/posts.js     # maps PostView data to feed items
 qml/core/comments.js  # maps CommentView data and builds the comment thread
+qml/core/communities.js # maps CommunityView data for search and subscriptions
 qml/core/markdown.js  # image sizing and plain-text previews for Markdown
 qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel)
-qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage
+qml/pages/            # OnboardingPage, LoginPage, HomePage, CommentsPage, SearchPage
 assets/logo.svg       # app icon and splash image
 tests/                # Node tests for the JS core
 ```

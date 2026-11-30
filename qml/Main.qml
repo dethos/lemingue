@@ -114,6 +114,9 @@ MainView {
                 app.signOut()
                 if (!app.defaultAccount) Qt.callLater(app.resetToOnboarding)
             }
+            onSearchRequested: pageStack.push(searchComponent, {
+                account: app.defaultAccount
+            })
             onCommentsRequested: pageStack.push(commentsComponent, {
                 account: app.defaultAccount,
                 postId: postId,
@@ -121,6 +124,11 @@ MainView {
                 postBody: postBody
             })
         }
+    }
+
+    Component {
+        id: searchComponent
+        SearchPage {}
     }
 
     Component {

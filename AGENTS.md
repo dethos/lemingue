@@ -35,6 +35,12 @@ decisions change.
   `comment.path` and flattens it depth-first with siblings ordered by score
   (one Top view for now). Comment votes use `POST /api/v3/comment/like` with
   `{ comment_id, score }`.
+- Community search uses `GET /api/v3/search?q=…&type_=Communities&sort=TopAll&limit=20`;
+  an empty search lists `GET /api/v3/community/list?type_=Subscribed&sort=TopAll&limit=50`.
+  Subscribe/unsubscribe uses `POST /api/v3/community/follow` with
+  `{ community_id, follow }`. Lemmy reports `Subscribed`, `NotSubscribed`, or
+  `Pending` in `community_view.subscribed`; `qml/core/communities.js` maps it.
+  Pending subscriptions are shown but not cancellable yet.
 - Article links open in the system browser until an in-app post view exists.
 - Session tokens stay in the app's AppArmor-confined settings, out of logs and
   URLs, and are removed on sign-out. UT has no Secret Service/keyring for
