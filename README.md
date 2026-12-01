@@ -112,7 +112,7 @@ can read any app's data; app-level measures cannot change that.
 The non-UI logic is plain JavaScript and is tested with Node:
 
 ```sh
-node --test tests/
+node --test tests/*.test.js
 ```
 
 ## Development checks

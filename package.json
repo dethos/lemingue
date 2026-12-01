@@ -4,7 +4,7 @@
   "private": true,
   "description": "Lemingue, a native Lemmy client for Ubuntu Touch",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "lint": "eslint .",
     "lint:qml": "bash scripts/lint-qml.sh",
     "lint:all": "npm run lint && npm run lint:qml",

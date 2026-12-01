@@ -79,4 +79,4 @@ jobs:
             --volume "$PWD:/project" \
             --workdir /project \
             clickable/ci-ut24.04-1.x-amd64:latest \
-            clickable build --arch amd64
+            clickable build --arch all
