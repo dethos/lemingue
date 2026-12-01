@@ -3,29 +3,7 @@
 A native, low-memory Lemmy client for Ubuntu Touch. Built with QML and the
 Lomiri UI toolkit, packaged as a click with [Clickable](https://clickable-ut.dev).
 
-On launch Lemingue opens the default account when one is saved, otherwise it
-shows onboarding: enter an instance and log in, or pick one of the popular
-instances. Accounts are stored locally (instance, username, token).
-
-The account view shows the hot posts from your subscribed communities: title,
-an optional description, community and author, score and comment count, with
-upvote/downvote buttons. Refresh and sign out are in the header. Tapping the
-comments count opens the post's comments in the app: the post title and body
-with its vote buttons, then the top comments as an indented thread with their
-own vote buttons.
-Post and comment bodies render as Markdown (emphasis, links, lists, quotes,
-code and images); wide images are scaled to the available width. Feed rows keep
-a short plain-text preview so the list stays fast. Article links still open in
-the browser.
-
-The header search action opens the community screen. With an empty search box
-it lists your current subscriptions; typing searches communities by name. Each
-row shows the community, its instance and subscriber count, with a button to
-subscribe, unsubscribe, or a disabled pending state while a remote
-subscription is being accepted. Tapping a row opens the community preview:
-its sidebar (description, moderators, subscriber and post counts, subscribe
-button) above the community's hot posts. Community names in feed rows also open
-that preview.
+This is a small test project, [part of my experiments using alternative linux mobile OSs](https://blog.ovalerio.net/archives/3359) to explore the experience of building an app for this system. An important disclaimer is that the current development makes use of AI.
 
 ## Requirements
 
@@ -136,6 +114,35 @@ The non-UI logic is plain JavaScript and is tested with Node:
 ```sh
 node --test tests/
 ```
+
+## Development checks
+
+Install the development tooling once:
+
+```sh
+npm ci
+sudo apt install qtdeclarative5-dev-tools qml-module-qtquick2 \
+    qml-module-qt-labs-settings qml-module-lomiri-components
+```
+
+Then run the same checks as CI before pushing:
+
+```sh
+npm test           # Node tests for qml/core
+npm run lint       # ESLint for the JS modules and tests
+npm run lint:qml   # qmllint syntax/static checks for qml/**/*.qml
+npm run lint:all   # both linters
+npm run audit      # npm audit for known vulnerable dependencies
+```
+
+QML imports such as `Lomiri.Components` are resolved from the installed QML
+modules. `npm run lint:qml` treats any `qmllint` output as failure, including
+import warnings, so a missing module fails the check instead of silently
+passing. Run `clickable desktop` for a real UI check.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs these checks on every push and
+pull request, plus CodeQL and a `clickable build` in the official Ubuntu Touch
+24.04 CI image.
 
 ## Notes
 

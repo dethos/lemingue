@@ -3,3 +3,5 @@ build/
 *.click
 *.user
 *.log
+
+node_modules/

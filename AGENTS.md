@@ -86,4 +86,11 @@ clickable launch     # start the app
 clickable logs       # follow app output
 clickable desktop    # run on the desktop for quick iteration
 clickable build      # build only
+
+npm ci               # install dev tooling (ESLint)
+npm test             # Node tests for qml/core
+npm run lint         # ESLint for JS
+npm run lint:qml     # qmllint for QML
+npm run lint:all     # both linters
+npm run audit        # dependency vulnerability audit
 ```

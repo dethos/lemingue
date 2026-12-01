@@ -1,0 +1,17 @@
+{
+  "name": "lemingue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lemingue, a native Lemmy client for Ubuntu Touch",
+  "scripts": {
+    "test": "node --test tests/",
+    "lint": "eslint .",
+    "lint:qml": "bash scripts/lint-qml.sh",
+    "lint:all": "npm run lint && npm run lint:qml",
+    "audit": "npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1"
+  }
+}
