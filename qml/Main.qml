@@ -125,7 +125,9 @@ MainView {
                 account: app.defaultAccount,
                 postId: postId,
                 postTitle: postTitle,
-                postBody: postBody
+                postBody: postBody,
+                postScore: postScore,
+                postMyVote: postMyVote
             })
         }
     }
@@ -147,7 +149,9 @@ MainView {
                 account: app.defaultAccount,
                 postId: postId,
                 postTitle: postTitle,
-                postBody: postBody
+                postBody: postBody,
+                postScore: postScore,
+                postMyVote: postMyVote
             })
         }
     }

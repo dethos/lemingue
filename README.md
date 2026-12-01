@@ -10,8 +10,9 @@ instances. Accounts are stored locally (instance, username, token).
 The account view shows the hot posts from your subscribed communities: title,
 an optional description, community and author, score and comment count, with
 upvote/downvote buttons. Refresh and sign out are in the header. Tapping the
-comments count opens the post's comments in the app: the post title and body,
-then the top comments as an indented thread with their own vote buttons.
+comments count opens the post's comments in the app: the post title and body
+with its vote buttons, then the top comments as an indented thread with their
+own vote buttons.
 Post and comment bodies render as Markdown (emphasis, links, lists, quotes,
 code and images); wide images are scaled to the available width. Feed rows keep
 a short plain-text preview so the list stays fast. Article links still open in

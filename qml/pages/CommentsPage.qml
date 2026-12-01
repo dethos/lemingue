@@ -2,6 +2,7 @@ import QtQuick 2.7
 import Lomiri.Components 1.3
 import "../core/api.js" as Api
 import "../core/comments.js" as Comments
+import "../core/posts.js" as Posts
 import "../components"
 
 Page {
@@ -11,6 +12,9 @@ Page {
     property int postId: 0
     property string postTitle: ""
     property string postBody: ""
+    property int postScore: 0
+    property int postMyVote: 0
+    property bool postVoting: false
 
     property bool loading: false
     property string error: ""
@@ -47,6 +51,25 @@ Page {
             for (var j = 0; j < ordered.length; j++) {
                 commentModel.append(ordered[j])
             }
+        })
+    }
+
+    function votePost(pressed) {
+        if (page.postVoting || !page.postId) return
+
+        page.error = ""
+        page.postVoting = true
+        Api.vote(page.account.instance, page.account.token, page.postId,
+                 Posts.nextVote(page.postMyVote, pressed),
+                 function(voteError, view) {
+            page.postVoting = false
+            if (voteError) {
+                page.error = voteError
+                return
+            }
+            var item = Posts.toItem(view)
+            page.postScore = item.score
+            page.postMyVote = item.myVote
         })
     }
 
@@ -159,6 +182,14 @@ Page {
                             markdown: page.postBody
                             baseUrl: page.markdownBase
                             color: theme.palette.normal.backgroundSecondaryText
+                        }
+
+                        VoteButtons {
+                            score: page.postScore
+                            myVote: page.postMyVote
+                            interactive: !page.postVoting
+                            onUpvote: page.votePost(1)
+                            onDownvote: page.votePost(-1)
                         }
                     }
                 }
