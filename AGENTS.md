@@ -28,7 +28,8 @@ decisions change.
 - Login uses `POST /api/v3/user/login`. Only the JWT is stored, never the
   password.
 - The home feed uses `GET /api/v3/post/list?type_=Subscribed&sort=Hot&limit=20`
-  with `Authorization: Bearer <jwt>` (Lemmy 0.19+). Votes use
+  with `Authorization: Bearer <jwt>` (Lemmy 0.19+). The response's `next_page`
+  is passed back as `page_cursor` to load more. Votes use
   `POST /api/v3/post/like` with `{ post_id, score }`.
 - Comments use `GET /api/v3/comment/list?post_id=…&sort=Top&limit=100&max_depth=8`.
   Lemmy returns a flat list; `qml/core/comments.js` builds the tree from
@@ -44,7 +45,7 @@ decisions change.
 - Community previews use `GET /api/v3/community?id=…` for the sidebar
   (`community.description`, `moderators`, subscriber/post counts, subscription
   state) and `GET /api/v3/post/list?community_id=…&sort=Hot&limit=20` for its
-  posts.
+  posts; both post lists page with `page_cursor` / `next_page`.
   Feed and search rows open the preview; the shared row is
   `qml/components/PostListItem.qml`.
 - Article links open in the system browser until an in-app post view exists.

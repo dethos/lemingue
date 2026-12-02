@@ -495,3 +495,38 @@ test("communityPosts requests the hot posts for a community", () => {
     assert.strictEqual(FakeXHR.last.method, "GET")
     assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
 })
+
+test("feed pages with a cursor and returns the next page", () => {
+    FakeXHR.next = { status: 200, body: { posts: [postView], next_page: "P123" } }
+    let result
+
+    api.feed("lemmy.world", "token-123", (error, posts, nextPage) => {
+        result = { error, posts, nextPage }
+    }, "P999")
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.posts.length, 1)
+    assert.strictEqual(result.nextPage, "P123")
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/post/list?type_=Subscribed&sort=Hot&limit=20&page_cursor=P999"
+    )
+})
+
+test("communityPosts pages with a cursor and returns the next page", () => {
+    FakeXHR.next = { status: 200, body: { posts: [postView], next_page: "P456" } }
+    let result
+
+    api.communityPosts("lemmy.world", "token-123", 12,
+                       (error, posts, nextPage) => {
+        result = { error, posts, nextPage }
+    }, "P123")
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.posts.length, 1)
+    assert.strictEqual(result.nextPage, "P456")
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/post/list?community_id=12&sort=Hot&limit=20&page_cursor=P123"
+    )
+})

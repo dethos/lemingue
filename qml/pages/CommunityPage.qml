@@ -16,6 +16,8 @@ Page {
     property string subscribed: "NotSubscribed"
     property bool subscribing: false
     property bool loading: false
+    property bool loadingMore: false
+    property string nextPage: ""
     property string error: ""
     property int requestId: 0
 
@@ -32,6 +34,7 @@ Page {
 
         page.loading = true
         page.error = ""
+        page.nextPage = ""
         postModel.clear()
 
         function done() {
@@ -55,17 +58,43 @@ Page {
         })
 
         Api.communityPosts(page.account.instance, page.account.token,
-                           page.communityId, function(postsError, posts) {
+                           page.communityId, function(postsError, posts, nextPage) {
             if (id !== page.requestId) return
             if (postsError) {
                 page.error = postsError
             } else {
+                page.nextPage = nextPage || ""
                 for (var i = 0; i < posts.length; i++) {
-                    postModel.append(Posts.toItem(posts[i]))
+                    var item = Posts.toItem(posts[i])
+                    item.pageBreak = false
+                    postModel.append(item)
                 }
             }
             done()
-        })
+        }, "")
+    }
+
+    function loadMore() {
+        if (page.loading || page.loadingMore || !page.nextPage) return
+        var id = page.requestId
+        var cursor = page.nextPage
+        page.loadingMore = true
+        page.error = ""
+        Api.communityPosts(page.account.instance, page.account.token,
+                           page.communityId, function(postsError, posts, nextPage) {
+            page.loadingMore = false
+            if (id !== page.requestId) return
+            if (postsError) {
+                page.error = postsError
+                return
+            }
+            page.nextPage = nextPage || ""
+            for (var i = 0; i < posts.length; i++) {
+                var item = Posts.toItem(posts[i])
+                item.pageBreak = i === 0
+                postModel.append(item)
+            }
+        }, cursor)
     }
 
     function vote(index, pressed) {
@@ -237,23 +266,49 @@ Page {
                 }
             }
 
+            onAtYEndChanged: if (atYEnd) page.loadMore()
+
             footer: Item {
                 width: list.width
-                height: visible ? units.gu(12) : 0
-                visible: !page.loading && postModel.count === 0 && page.error === ""
+                height: page.loadingMore
+                    ? units.gu(8)
+                    : (!page.loading && page.error === "" &&
+                       postModel.count === 0
+                        ? units.gu(12)
+                        : (!page.loading && page.error === "" &&
+                           postModel.count > 0 && page.nextPage === ""
+                            ? units.gu(8) : 0))
+
+                ActivityIndicator {
+                    anchors.centerIn: parent
+                    running: page.loadingMore
+                    visible: running
+                }
 
                 Label {
                     anchors.centerIn: parent
                     width: parent.width - units.gu(8)
+                    visible: !page.loadingMore && !page.loading &&
+                             page.error === "" && postModel.count === 0
                     text: i18n.tr("No posts yet.")
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
+                    color: theme.palette.normal.backgroundSecondaryText
+                }
+
+                Label {
+                    anchors.centerIn: parent
+                    visible: !page.loadingMore && !page.loading &&
+                             page.error === "" && postModel.count > 0 &&
+                             page.nextPage === ""
+                    text: i18n.tr("No more posts")
                     color: theme.palette.normal.backgroundSecondaryText
                 }
             }
 
             delegate: PostListItem {
                 width: list.width
+                pageBreak: model.pageBreak === true
                 title: model.title
                 body: model.body
                 url: model.url

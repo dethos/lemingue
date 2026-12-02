@@ -138,9 +138,10 @@ function request(instance, method, path, body, token, callback) {
     xhr.send(body ? JSON.stringify(body) : null)
 }
 
-function feed(instance, token, callback) {
-    request(instance, "GET", "post/list?type_=Subscribed&sort=Hot&limit=20",
-            null, token, function(error, data) {
+function feed(instance, token, callback, cursor) {
+    var path = "post/list?type_=Subscribed&sort=Hot&limit=20"
+    if (cursor) path += "&page_cursor=" + encodeURIComponent(cursor)
+    request(instance, "GET", path, null, token, function(error, data) {
         if (error) {
             callback(error)
             return
@@ -149,7 +150,8 @@ function feed(instance, token, callback) {
             callback("Unexpected response from " + host(instance))
             return
         }
-        callback(null, data.posts)
+        callback(null, data.posts,
+                 typeof data.next_page === "string" ? data.next_page : "")
     })
 }
 
@@ -295,14 +297,14 @@ function communityInfo(instance, token, communityId, callback) {
     })
 }
 
-function communityPosts(instance, token, communityId, callback) {
+function communityPosts(instance, token, communityId, callback, cursor) {
     if (!communityId) {
         callback("Missing community")
         return
     }
-    // shortcut: one Hot page of community posts; add sorting and paging later.
     var path = "post/list?community_id=" + encodeURIComponent(communityId) +
                "&sort=Hot&limit=20"
+    if (cursor) path += "&page_cursor=" + encodeURIComponent(cursor)
     request(instance, "GET", path, null, token, function(error, data) {
         if (error) {
             callback(error)
@@ -312,7 +314,8 @@ function communityPosts(instance, token, communityId, callback) {
             callback("Unexpected response from " + host(instance))
             return
         }
-        callback(null, data.posts)
+        callback(null, data.posts,
+                 typeof data.next_page === "string" ? data.next_page : "")
     })
 }
 

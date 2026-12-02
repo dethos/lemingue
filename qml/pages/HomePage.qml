@@ -11,6 +11,8 @@ Page {
     property bool loading: false
     property string error: ""
     property bool ready: false
+    property string nextPage: ""
+    property bool loadingMore: false
 
     signal signOutRequested()
     signal searchRequested()
@@ -21,17 +23,42 @@ Page {
         if (!account || !account.token) return
         page.loading = true
         page.error = ""
+        page.nextPage = ""
         feedModel.clear()
-        Api.feed(account.instance, account.token, function(feedError, posts) {
+        Api.feed(account.instance, account.token, function(feedError, posts, nextPage) {
             page.loading = false
             if (feedError) {
                 page.error = feedError
                 return
             }
+            page.nextPage = nextPage || ""
             for (var i = 0; i < posts.length; i++) {
-                feedModel.append(Posts.toItem(posts[i]))
+                var item = Posts.toItem(posts[i])
+                item.pageBreak = false
+                feedModel.append(item)
             }
-        })
+        }, "")
+    }
+
+    function loadMore() {
+        if (page.loading || page.loadingMore || !page.nextPage) return
+        var cursor = page.nextPage
+        page.loadingMore = true
+        page.error = ""
+        Api.feed(account.instance, account.token, function(feedError, posts, nextPage) {
+            page.loadingMore = false
+            if (page.nextPage !== cursor) return
+            if (feedError) {
+                page.error = feedError
+                return
+            }
+            page.nextPage = nextPage || ""
+            for (var i = 0; i < posts.length; i++) {
+                var item = Posts.toItem(posts[i])
+                item.pageBreak = i === 0
+                feedModel.append(item)
+            }
+        }, cursor)
     }
 
     function vote(index, pressed) {
@@ -130,8 +157,33 @@ Page {
             clip: true
             model: feedModel
 
+            onAtYEndChanged: if (atYEnd) page.loadMore()
+
+            footer: Item {
+                width: list.width
+                height: page.loadingMore
+                    ? units.gu(8)
+                    : (!page.loading && feedModel.count > 0 && page.nextPage === ""
+                        ? units.gu(8) : 0)
+
+                ActivityIndicator {
+                    anchors.centerIn: parent
+                    running: page.loadingMore
+                    visible: running
+                }
+
+                Label {
+                    anchors.centerIn: parent
+                    visible: !page.loadingMore && !page.loading &&
+                             feedModel.count > 0 && page.nextPage === ""
+                    text: i18n.tr("No more posts")
+                    color: theme.palette.normal.backgroundSecondaryText
+                }
+            }
+
             delegate: PostListItem {
                 width: list.width
+                pageBreak: model.pageBreak === true
                 title: model.title
                 body: model.body
                 url: model.url

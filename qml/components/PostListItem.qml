@@ -15,14 +15,31 @@ ListItem {
     property int myVote: 0
     property int commentCount: 0
     property bool voting: false
+    property bool pageBreak: false
 
     signal voteRequested(int pressed)
     signal commentsRequested()
     signal communityRequested()
     signal linkRequested()
 
-    height: postColumn.height + units.gu(4)
+    height: postColumn.height + units.gu(4) + (root.pageBreak ? units.gu(2) : 0)
     divider.visible: true
+
+    // A short line in its own strip above the row, so it never sits under the
+    // title. The extra top space is only added on the first row of a page.
+    Rectangle {
+        anchors {
+            top: parent.top
+            horizontalCenter: parent.horizontalCenter
+            topMargin: units.gu(0.75)
+        }
+        width: units.gu(6)
+        height: units.dp(2)
+        radius: height / 2
+        visible: root.pageBreak
+        color: theme.palette.normal.backgroundSecondaryText
+        opacity: 0.6
+    }
 
     onClicked: {
         if (root.url) root.linkRequested()
@@ -50,7 +67,9 @@ ListItem {
             top: parent.top
             left: parent.left
             right: parent.right
-            margins: units.gu(2)
+            topMargin: units.gu(2) + (root.pageBreak ? units.gu(2) : 0)
+            leftMargin: units.gu(2)
+            rightMargin: units.gu(2)
         }
         spacing: units.gu(1)
 
