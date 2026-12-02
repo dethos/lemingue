@@ -44,6 +44,9 @@ decisions change.
   `{ community_id, follow }`. Lemmy reports `Subscribed`, `NotSubscribed`, or
   `Pending` in `community_view.subscribed`; `qml/core/communities.js` maps it.
   Pending subscriptions are shown but not cancellable yet.
+- New posts use `POST /api/v3/post` with `{ community_id, name, url?, body? }`.
+  The submit screen lists the account's subscribed communities and supports
+  text or link posts (one per submit).
 - Community previews use `GET /api/v3/community?id=…` for the sidebar
   (`community.description`, `moderators`, subscriber/post counts, subscription
   state) and `GET /api/v3/post/list?community_id=…&sort=Hot&limit=20` for its

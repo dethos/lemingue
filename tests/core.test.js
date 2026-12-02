@@ -579,3 +579,61 @@ test("createComment rejects empty content without a request", () => {
     assert.strictEqual(result, "Enter a comment")
     assert.strictEqual(FakeXHR.last, null)
 })
+
+test("createPost posts a text post", () => {
+    FakeXHR.next = { status: 200, body: { post_view: postView } }
+    let result
+
+    api.createPost("lemmy.world", "token-123", 5, "  Hello  ", "", "Body",
+                   (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.post.id, postView.post.id)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/post")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        community_id: 5,
+        name: "Hello",
+        body: "Body"
+    })
+})
+
+test("createPost posts a link post", () => {
+    FakeXHR.next = { status: 200, body: { post_view: postView } }
+    let result
+
+    api.createPost("lemmy.world", "token-123", 5, "Hello",
+                   "https://example.com", "", (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        community_id: 5,
+        name: "Hello",
+        url: "https://example.com"
+    })
+})
+
+test("createPost rejects invalid input without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.createPost("lemmy.world", "token-123", 0, "Hello", "", "Body",
+                   (error) => { result = error })
+    assert.strictEqual(result, "Choose a community")
+
+    result = null
+    api.createPost("lemmy.world", "token-123", 5, " ", "", "Body",
+                   (error) => { result = error })
+    assert.strictEqual(result, "Enter a title")
+
+    result = null
+    api.createPost("lemmy.world", "token-123", 5, "Hello", "ftp://x", "",
+                   (error) => { result = error })
+    assert.strictEqual(result, "Enter a valid link")
+    assert.strictEqual(FakeXHR.last, null)
+})

@@ -195,6 +195,43 @@ function comments(instance, token, postId, callback) {
     })
 }
 
+function createPost(instance, token, communityId, title, url, body, callback) {
+    if (!communityId) {
+        callback("Choose a community")
+        return
+    }
+    var name = String(title === undefined || title === null ? "" : title).trim()
+    if (!name) {
+        callback("Enter a title")
+        return
+    }
+    var link = String(url === undefined || url === null ? "" : url).trim()
+    var text = String(body === undefined || body === null ? "" : body).trim()
+    if (!link && !text) {
+        callback("Add a link or some text")
+        return
+    }
+    if (link && !/^https?:\/\/[^\s]+$/i.test(link)) {
+        callback("Enter a valid link")
+        return
+    }
+
+    var payload = { community_id: communityId, name: name }
+    if (link) payload.url = link
+    if (text) payload.body = text
+    request(instance, "POST", "post", payload, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.post_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.post_view)
+    })
+}
+
 function createComment(instance, token, postId, parentId, content, callback) {
     if (!postId) {
         callback("Missing post")
@@ -371,6 +408,7 @@ if (typeof module !== "undefined" && module.exports) {
         feed: feed,
         vote: vote,
         comments: comments,
+        createPost: createPost,
         createComment: createComment,
         voteComment: voteComment,
         subscriptions: subscriptions,

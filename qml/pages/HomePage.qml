@@ -1,5 +1,6 @@
 import QtQuick 2.7
 import Lomiri.Components 1.3
+import Lomiri.Components.Popups 1.3
 import "../core/api.js" as Api
 import "../core/posts.js" as Posts
 import "../components"
@@ -16,6 +17,7 @@ Page {
 
     signal signOutRequested()
     signal searchRequested()
+    signal submitPostRequested()
     signal communityRequested(int communityId)
     signal commentsRequested(int postId, string postTitle, string postBody, int postScore, int postMyVote)
 
@@ -104,9 +106,14 @@ Page {
 
         trailingActionBar.actions: [
             Action {
-                iconName: "find"
-                text: i18n.tr("Search")
-                onTriggered: page.searchRequested()
+                iconName: "system-log-out"
+                text: i18n.tr("Sign out")
+                onTriggered: PopupUtils.open(signOutDialogComponent)
+            },
+            Action {
+                iconName: ""
+                text: ""
+                enabled: false
             },
             Action {
                 iconName: "reload"
@@ -115,11 +122,47 @@ Page {
                 onTriggered: page.load()
             },
             Action {
-                iconName: "system-log-out"
-                text: i18n.tr("Sign out")
-                onTriggered: page.signOutRequested()
+                iconName: ""
+                text: ""
+                enabled: false
+            },
+            Action {
+                iconName: "compose"
+                text: i18n.tr("New post")
+                onTriggered: page.submitPostRequested()
+            },
+            Action {
+                iconName: "find"
+                text: i18n.tr("Search")
+                onTriggered: page.searchRequested()
             }
         ]
+
+        trailingActionBar.numberOfSlots: 6
+    }
+
+    Component {
+        id: signOutDialogComponent
+
+        Dialog {
+            id: signOutDialog
+            title: i18n.tr("Sign out?")
+            text: i18n.tr("You will need to log in again to use this account.")
+
+            Button {
+                text: i18n.tr("Cancel")
+                onClicked: PopupUtils.close(signOutDialog)
+            }
+
+            Button {
+                text: i18n.tr("Sign out")
+                color: theme.palette.normal.negative
+                onClicked: {
+                    PopupUtils.close(signOutDialog)
+                    page.signOutRequested()
+                }
+            }
+        }
     }
 
     Item {
