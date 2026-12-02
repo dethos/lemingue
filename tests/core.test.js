@@ -530,3 +530,52 @@ test("communityPosts pages with a cursor and returns the next page", () => {
         "https://lemmy.world/api/v3/post/list?community_id=12&sort=Hot&limit=20&page_cursor=P123"
     )
 })
+
+test("createComment posts a top-level comment", () => {
+    FakeXHR.next = { status: 200, body: { comment_view: commentView } }
+    let result
+
+    api.createComment("lemmy.world", "token-123", 42, 0, "  Hello  ",
+                      (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.comment.id, 7)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/comment")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        post_id: 42,
+        content: "Hello"
+    })
+})
+
+test("createComment posts a reply with its parent", () => {
+    FakeXHR.next = { status: 200, body: { comment_view: commentView } }
+    let result
+
+    api.createComment("lemmy.world", "token-123", 42, 7, "Reply",
+                      (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        post_id: 42,
+        content: "Reply",
+        parent_id: 7
+    })
+})
+
+test("createComment rejects empty content without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.createComment("lemmy.world", "token-123", 42, 0, "   ", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Enter a comment")
+    assert.strictEqual(FakeXHR.last, null)
+})

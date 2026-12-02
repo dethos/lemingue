@@ -16,6 +16,9 @@ Page {
     property int postMyVote: 0
     property bool postVoting: false
 
+    property int replyTarget: -1
+    property bool posting: false
+    property var activeComposer: null
     property bool loading: false
     property string error: ""
 
@@ -71,6 +74,97 @@ Page {
             page.postScore = item.score
             page.postMyVote = item.myVote
         })
+    }
+
+    function openReply(target) {
+        if (page.posting) return
+        page.error = ""
+        page.activeComposer = null
+        page.replyTarget = target
+        if (target === 0) {
+            Qt.callLater(function() {
+                page.revealComposer(postComposer)
+            })
+        }
+    }
+
+    function closeReply() {
+        if (page.posting) return
+        page.replyTarget = -1
+        page.activeComposer = null
+    }
+
+    function centerComposer() {
+        var composer = page.activeComposer
+        if (!composer || !composer.visible) return
+        // The post composer is in the list header; use its header offset
+        // directly so its position does not depend on the current scroll.
+        var top = composer === postComposer
+                ? postColumn.y + postComposer.y
+                : composer.mapToItem(list.contentItem, 0, 0).y
+        var target = top - (list.height - composer.height) / 2
+        var limit = Math.max(0, list.contentHeight - list.height)
+        list.contentY = Math.max(0, Math.min(target, limit))
+    }
+
+    function revealComposer(item) {
+        if (item) page.activeComposer = item
+        if (!page.activeComposer) return
+        Qt.callLater(page.centerComposer)
+        settleTimer.restart()
+    }
+
+    Timer {
+        id: settleTimer
+        interval: 250
+        onTriggered: page.centerComposer()
+    }
+
+    Connections {
+        target: Qt.inputMethod
+        onVisibleChanged: {
+            if (Qt.inputMethod.visible) page.revealComposer()
+        }
+    }
+
+    function submitComment(text) {
+        if (page.posting) return
+        var content = String(text === undefined || text === null ? "" : text).trim()
+        if (!content) return
+
+        page.error = ""
+        page.posting = true
+        Api.createComment(page.account.instance, page.account.token, page.postId,
+                          page.replyTarget > 0 ? page.replyTarget : 0, content,
+                          function(commentError, view) {
+            page.posting = false
+            if (commentError) {
+                page.error = commentError
+                return
+            }
+            page.replyTarget = -1
+            page.activeComposer = null
+            page.addComment(Comments.toItem(view))
+        })
+    }
+
+    function addComment(extra) {
+        var items = []
+        for (var i = 0; i < commentModel.count; i++) items.push(commentModel.get(i))
+        items.push(extra)
+
+        var ordered = Comments.threaded(items)
+        var addedIndex = -1
+        commentModel.clear()
+        for (var j = 0; j < ordered.length; j++) {
+            commentModel.append(ordered[j])
+            if (ordered[j].commentId === extra.commentId) addedIndex = j
+        }
+        if (addedIndex >= 0) {
+            Qt.callLater(function() {
+                list.positionViewAtIndex(addedIndex, ListView.Contain)
+            })
+        }
     }
 
     function vote(index, pressed) {
@@ -144,6 +238,9 @@ Page {
             }
             clip: true
             model: commentModel
+            onHeightChanged: {
+                if (page.activeComposer) page.revealComposer()
+            }
 
             header: Column {
                 width: list.width
@@ -184,12 +281,43 @@ Page {
                             color: theme.palette.normal.backgroundSecondaryText
                         }
 
-                        VoteButtons {
-                            score: page.postScore
-                            myVote: page.postMyVote
-                            interactive: !page.postVoting
-                            onUpvote: page.votePost(1)
-                            onDownvote: page.votePost(-1)
+                        Row {
+                            height: units.gu(4)
+                            spacing: units.gu(1)
+
+                            VoteButtons {
+                                score: page.postScore
+                                myVote: page.postMyVote
+                                interactive: !page.postVoting
+                                onUpvote: page.votePost(1)
+                                onDownvote: page.votePost(-1)
+                            }
+
+                            AbstractButton {
+                                width: units.gu(5)
+                                height: parent.height
+                                Accessible.name: i18n.tr("Comment")
+                                onClicked: page.openReply(0)
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    width: units.gu(2.5)
+                                    height: width
+                                    name: "message"
+                                    color: theme.palette.normal.backgroundSecondaryText
+                                }
+                            }
+                        }
+
+                        CommentComposer {
+                            id: postComposer
+                            width: parent.width
+                            visible: page.replyTarget === 0
+                            placeholderText: i18n.tr("Write a comment")
+                            busy: page.posting
+                            onSubmit: page.submitComment(text)
+                            onCancel: page.closeReply()
+                            onOpened: page.revealComposer(postComposer)
                         }
                     }
                 }
@@ -268,6 +396,32 @@ Page {
                             onUpvote: page.vote(index, 1)
                             onDownvote: page.vote(index, -1)
                         }
+
+                        AbstractButton {
+                            width: units.gu(5)
+                            height: parent.height
+                            Accessible.name: i18n.tr("Reply")
+                            onClicked: page.openReply(model.commentId)
+
+                            Icon {
+                                anchors.centerIn: parent
+                                width: units.gu(2.5)
+                                height: width
+                                name: "message"
+                                color: theme.palette.normal.backgroundSecondaryText
+                            }
+                        }
+                    }
+
+                    CommentComposer {
+                        id: commentComposer
+                        width: parent.width
+                        visible: page.replyTarget === model.commentId
+                        placeholderText: i18n.tr("Reply to %1").arg(model.creator)
+                        busy: page.posting
+                        onSubmit: page.submitComment(text)
+                        onCancel: page.closeReply()
+                        onOpened: page.revealComposer(commentComposer)
                     }
                 }
             }

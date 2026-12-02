@@ -35,7 +35,9 @@ decisions change.
   Lemmy returns a flat list; `qml/core/comments.js` builds the tree from
   `comment.path` and flattens it depth-first with siblings ordered by score
   (one Top view for now). Comment votes use `POST /api/v3/comment/like` with
-  `{ comment_id, score }`.
+  `{ comment_id, score }`. New comments use `POST /api/v3/comment` with
+  `{ post_id, content, parent_id? }`; the page inserts the returned view and
+  rebuilds the thread locally.
 - Community search uses `GET /api/v3/search?q=…&type_=Communities&sort=TopAll&limit=20`;
   an empty search lists `GET /api/v3/community/list?type_=Subscribed&sort=TopAll&limit=50`.
   Subscribe/unsubscribe uses `POST /api/v3/community/follow` with

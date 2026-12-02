@@ -195,6 +195,31 @@ function comments(instance, token, postId, callback) {
     })
 }
 
+function createComment(instance, token, postId, parentId, content, callback) {
+    if (!postId) {
+        callback("Missing post")
+        return
+    }
+    var text = String(content === undefined || content === null ? "" : content).trim()
+    if (!text) {
+        callback("Enter a comment")
+        return
+    }
+    var body = { post_id: postId, content: text }
+    if (parentId) body.parent_id = parentId
+    request(instance, "POST", "comment", body, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.comment_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.comment_view)
+    })
+}
+
 function voteComment(instance, token, commentId, score, callback) {
     if (score !== 1 && score !== -1 && score !== 0) {
         callback("Invalid vote")
@@ -346,6 +371,7 @@ if (typeof module !== "undefined" && module.exports) {
         feed: feed,
         vote: vote,
         comments: comments,
+        createComment: createComment,
         voteComment: voteComment,
         subscriptions: subscriptions,
         searchCommunities: searchCommunities,
