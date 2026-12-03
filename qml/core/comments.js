@@ -44,6 +44,44 @@ function byScore(a, b) {
     return diff !== 0 ? diff : a.item.commentId - b.item.commentId
 }
 
+// Returns the comments visible with the given collapsed comment ids, adding
+// the visible hidden-reply count and collapsed state to each returned item.
+function visible(items, collapsed) {
+    collapsed = collapsed || {}
+    var result = []
+    for (var i = 0; i < items.length; i++) {
+        var item = items[i]
+        if (hiddenByAncestor(item.path, collapsed)) continue
+        var copy = {}
+        for (var key in item) copy[key] = item[key]
+        copy.hiddenCount = descendantCount(items, item.path)
+        copy.collapsed = copy.hiddenCount > 0 &&
+            collapsed[String(item.commentId)] === true
+        result.push(copy)
+    }
+    return result
+}
+
+function hiddenByAncestor(path, collapsed) {
+    if (typeof path !== "string") return false
+    var parts = path.split(".")
+    for (var i = 1; i < parts.length - 1; i++) {
+        if (collapsed[parts[i]] === true) return true
+    }
+    return false
+}
+
+function descendantCount(items, path) {
+    if (typeof path !== "string" || path === "") return 0
+    var prefix = path + "."
+    var count = 0
+    for (var i = 0; i < items.length; i++) {
+        if (typeof items[i].path === "string" &&
+                items[i].path.indexOf(prefix) === 0) count++
+    }
+    return count
+}
+
 // Sorts each sibling group by score, then flattens depth-first so replies stay
 // under their parent. Comments whose parent is not in the response become roots.
 function threaded(items) {
@@ -85,6 +123,7 @@ if (typeof module !== "undefined" && module.exports) {
         depthOf: depthOf,
         parentId: parentId,
         toItem: toItem,
+        visible: visible,
         threaded: threaded
     }
 }

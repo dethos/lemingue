@@ -19,6 +19,8 @@ Page {
 
     property int replyTarget: -1
     property bool posting: false
+    property var allComments: []
+    property var collapsed: ({})
     property var activeComposer: null
     property bool loading: false
     property string error: ""
@@ -35,17 +37,82 @@ Page {
         return page.commentIndent + Math.min(depth, page.maxIndent) * units.gu(2.5)
     }
 
-    // ListModel rows are live objects; copy them before clearing the model.
-    function commentData(item) {
-        return {
-            commentId: item.commentId,
-            body: item.body,
-            creator: item.creator,
-            path: item.path,
-            depth: item.depth,
-            score: item.score,
-            myVote: item.myVote,
-            voting: item.voting === true
+    function rebuildComments(focusId) {
+        var shown = Comments.visible(page.allComments, page.collapsed)
+        var focusIndex = -1
+        commentModel.clear()
+        for (var i = 0; i < shown.length; i++) {
+            commentModel.append(shown[i])
+            if (focusId !== undefined && shown[i].commentId === focusId) {
+                focusIndex = i
+            }
+        }
+        return focusIndex
+    }
+
+    function modelIndex(commentId) {
+        for (var i = 0; i < commentModel.count; i++) {
+            if (commentModel.get(i).commentId === commentId) return i
+        }
+        return -1
+    }
+
+    // Keep everything above and including the toggled comment in place, then
+    // replace only the rows below it.
+    function updateCommentModel(commentId) {
+        var shown = Comments.visible(page.allComments, page.collapsed)
+        var currentIndex = page.modelIndex(commentId)
+        var shownIndex = -1
+        for (var i = 0; i < shown.length; i++) {
+            if (shown[i].commentId === commentId) {
+                shownIndex = i
+                break
+            }
+        }
+        if (currentIndex < 0 || shownIndex < 0) {
+            page.rebuildComments()
+            return -1
+        }
+
+        while (commentModel.count > currentIndex + 1) {
+            commentModel.remove(commentModel.count - 1)
+        }
+        commentModel.set(currentIndex, shown[shownIndex])
+        for (var j = shownIndex + 1; j < shown.length; j++) {
+            commentModel.append(shown[j])
+        }
+        return currentIndex
+    }
+
+    function toggleComment(commentId) {
+        var index = page.modelIndex(commentId)
+        var item = index >= 0 ? list.itemAtIndex(index) : null
+        var anchor = item ? item.mapToItem(list, 0, 0).y : -1
+
+        var key = String(commentId)
+        var next = {}
+        for (var id in page.collapsed) next[id] = page.collapsed[id]
+        if (next[key]) delete next[key]
+        else next[key] = true
+        page.collapsed = next
+
+        var newIndex = page.updateCommentModel(commentId)
+        if (anchor >= 0 && newIndex >= 0) {
+            Qt.callLater(function() {
+                var newItem = list.itemAtIndex(newIndex)
+                if (newItem) {
+                    list.contentY += newItem.mapToItem(list, 0, 0).y - anchor
+                }
+            })
+        }
+    }
+
+    function replaceComment(item) {
+        for (var i = 0; i < page.allComments.length; i++) {
+            if (page.allComments[i].commentId === item.commentId) {
+                page.allComments[i] = item
+                return
+            }
         }
     }
 
@@ -65,10 +132,8 @@ Page {
             for (var i = 0; i < views.length; i++) {
                 items.push(Comments.toItem(views[i]))
             }
-            var ordered = Comments.threaded(items)
-            for (var j = 0; j < ordered.length; j++) {
-                commentModel.append(ordered[j])
-            }
+            page.allComments = Comments.threaded(items)
+            page.rebuildComments()
         })
     }
 
@@ -164,19 +229,9 @@ Page {
     }
 
     function addComment(extra) {
-        var items = []
-        for (var i = 0; i < commentModel.count; i++) {
-            items.push(page.commentData(commentModel.get(i)))
-        }
-        items.push(extra)
-
-        var ordered = Comments.threaded(items)
-        var addedIndex = -1
-        commentModel.clear()
-        for (var j = 0; j < ordered.length; j++) {
-            commentModel.append(ordered[j])
-            if (ordered[j].commentId === extra.commentId) addedIndex = j
-        }
+        page.allComments.push(extra)
+        page.allComments = Comments.threaded(page.allComments)
+        var addedIndex = page.rebuildComments(extra.commentId)
         if (addedIndex >= 0) {
             Qt.callLater(function() {
                 list.positionViewAtIndex(addedIndex, ListView.Contain)
@@ -201,7 +256,12 @@ Page {
                 page.error = voteError
                 return
             }
-            commentModel.set(index, Comments.toItem(view))
+            var updated = Comments.toItem(view)
+            var current = commentModel.get(index)
+            updated.hiddenCount = current.hiddenCount
+            updated.collapsed = current.collapsed
+            page.replaceComment(updated)
+            commentModel.set(index, updated)
         })
     }
 
@@ -394,22 +454,74 @@ Page {
                     }
                     spacing: units.gu(1)
 
-                    Label {
+                    Item {
+                        id: commentHeader
                         width: parent.width
-                        text: model.creator
-                        fontSize: "small"
-                        elide: Text.ElideRight
-                        font.weight: Font.DemiBold
+                        height: Math.max(headerColumn.height, disclosure.visible ? disclosure.height : 0)
+
+                        Column {
+                            id: headerColumn
+                            width: parent.width - (disclosure.visible
+                                ? disclosure.width + units.gu(0.5) : 0)
+                            spacing: units.gu(0.25)
+
+                            Label {
+                                width: parent.width
+                                text: model.creator
+                                fontSize: "small"
+                                elide: Text.ElideRight
+                                font.weight: Font.DemiBold
+                            }
+
+                            Label {
+                                width: parent.width
+                                visible: model.collapsed
+                                text: model.hiddenCount === 1
+                                    ? i18n.tr("1 reply hidden")
+                                    : i18n.tr("%1 replies hidden").arg(model.hiddenCount)
+                                fontSize: "small"
+                                color: theme.palette.normal.backgroundSecondaryText
+                            }
+                        }
+
+                        Icon {
+                            id: disclosure
+                            anchors {
+                                top: parent.top
+                                right: parent.right
+                            }
+                            width: units.gu(1.75)
+                            height: width
+                            visible: model.hiddenCount > 0
+                            name: "down"
+                            rotation: model.collapsed ? -90 : 0
+                            color: theme.palette.normal.backgroundSecondaryText
+
+                            Behavior on rotation {
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.InOutQuad
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: model.hiddenCount > 0
+                            onClicked: page.toggleComment(model.commentId)
+                        }
                     }
 
                     MarkdownLabel {
                         width: parent.width
+                        visible: !model.collapsed
                         markdown: model.body
                         baseUrl: page.markdownBase
                     }
 
                     Row {
                         height: units.gu(4)
+                        visible: !model.collapsed
                         spacing: units.gu(1)
 
                         VoteButtons {
@@ -439,7 +551,7 @@ Page {
                     CommentComposer {
                         id: commentComposer
                         width: parent.width
-                        visible: page.replyTarget === model.commentId
+                        visible: !model.collapsed && page.replyTarget === model.commentId
                         placeholderText: i18n.tr("Reply to %1").arg(model.creator)
                         busy: page.posting
                         onSubmit: page.submitComment(text)

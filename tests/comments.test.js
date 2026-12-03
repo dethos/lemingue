@@ -108,3 +108,35 @@ test("threaded links a child that appears before its parent", () => {
     assert.deepStrictEqual(ordered.map((item) => item.commentId), [1, 5])
     assert.deepStrictEqual(ordered.map((item) => item.depth), [0, 1])
 })
+
+test("visible hides descendants of a collapsed comment", () => {
+    const ordered = comments.threaded([
+        { commentId: 1, path: "0.1", depth: 0, score: 5 },
+        { commentId: 2, path: "0.2", depth: 0, score: 9 },
+        { commentId: 3, path: "0.2.3", depth: 1, score: 4 },
+        { commentId: 4, path: "0.2.4", depth: 1, score: 8 },
+        { commentId: 5, path: "0.2.4.5", depth: 2, score: 1 }
+    ])
+
+    const shown = comments.visible(ordered, { 2: true })
+
+    assert.deepStrictEqual(shown.map((item) => item.commentId), [2, 1])
+    assert.strictEqual(shown[0].hiddenCount, 3)
+    assert.strictEqual(shown[0].collapsed, true)
+    assert.strictEqual(shown[1].collapsed, false)
+})
+
+test("visible keeps other branches when a child is collapsed", () => {
+    const ordered = comments.threaded([
+        { commentId: 2, path: "0.2", depth: 0, score: 9 },
+        { commentId: 3, path: "0.2.3", depth: 1, score: 4 },
+        { commentId: 4, path: "0.2.4", depth: 1, score: 8 },
+        { commentId: 5, path: "0.2.4.5", depth: 2, score: 1 }
+    ])
+
+    const shown = comments.visible(ordered, { 4: true })
+
+    assert.deepStrictEqual(shown.map((item) => item.commentId), [2, 4, 3])
+    assert.strictEqual(shown[1].hiddenCount, 1)
+    assert.strictEqual(shown[1].collapsed, true)
+})
