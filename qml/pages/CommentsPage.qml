@@ -12,6 +12,7 @@ Page {
     property int postId: 0
     property string postTitle: ""
     property string postBody: ""
+    property string postUrl: ""
     property int postScore: 0
     property int postMyVote: 0
     property bool postVoting: false
@@ -32,6 +33,20 @@ Page {
 
     function indentFor(depth) {
         return page.commentIndent + Math.min(depth, page.maxIndent) * units.gu(2.5)
+    }
+
+    // ListModel rows are live objects; copy them before clearing the model.
+    function commentData(item) {
+        return {
+            commentId: item.commentId,
+            body: item.body,
+            creator: item.creator,
+            path: item.path,
+            depth: item.depth,
+            score: item.score,
+            myVote: item.myVote,
+            voting: item.voting === true
+        }
     }
 
     function load() {
@@ -150,7 +165,9 @@ Page {
 
     function addComment(extra) {
         var items = []
-        for (var i = 0; i < commentModel.count; i++) items.push(commentModel.get(i))
+        for (var i = 0; i < commentModel.count; i++) {
+            items.push(page.commentData(commentModel.get(i)))
+        }
         items.push(extra)
 
         var ordered = Comments.threaded(items)
@@ -271,6 +288,12 @@ Page {
                             textSize: Label.Large
                             wrapMode: Text.Wrap
                             font.weight: Font.DemiBold
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: page.postUrl !== ""
+                                onClicked: Qt.openUrlExternally(page.postUrl)
+                            }
                         }
 
                         MarkdownLabel {

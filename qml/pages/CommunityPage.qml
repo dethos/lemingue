@@ -25,7 +25,7 @@ Page {
         ? Api.normalizeInstance(account.instance) + "/"
         : ""
 
-    signal commentsRequested(int postId, string postTitle, string postBody, int postScore, int postMyVote)
+    signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, int postScore, int postMyVote)
 
     function load() {
         if (!account || !account.token || !communityId) return
@@ -319,7 +319,7 @@ Page {
                 voting: model.voting
 
                 onVoteRequested: page.vote(index, pressed)
-                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.score, model.myVote)
+                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.url, model.score, model.myVote)
                 onLinkRequested: page.openUrl(url)
             }
         }

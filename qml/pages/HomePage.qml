@@ -19,7 +19,7 @@ Page {
     signal searchRequested()
     signal submitPostRequested()
     signal communityRequested(int communityId)
-    signal commentsRequested(int postId, string postTitle, string postBody, int postScore, int postMyVote)
+    signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, int postScore, int postMyVote)
 
     function load() {
         if (!account || !account.token) return
@@ -239,7 +239,7 @@ Page {
                 voting: model.voting
 
                 onVoteRequested: page.vote(index, pressed)
-                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.score, model.myVote)
+                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.url, model.score, model.myVote)
                 onCommunityRequested: page.communityRequested(model.communityId)
                 onLinkRequested: page.openUrl(url)
             }
