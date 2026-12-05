@@ -179,9 +179,11 @@ function comments(instance, token, postId, callback) {
         callback("Missing post")
         return
     }
+    // type_=All is required: when omitted, Lemmy defaults to Local and some
+    // instances return no comments for federated communities.
     // shortcut: one Top-sorted page of comments; add sort options and paging later.
     var path = "comment/list?post_id=" + encodeURIComponent(postId) +
-               "&sort=Top&limit=100&max_depth=8"
+               "&type_=All&sort=Top&limit=100&max_depth=8"
     request(instance, "GET", path, null, token, function(error, data) {
         if (error) {
             callback(error)

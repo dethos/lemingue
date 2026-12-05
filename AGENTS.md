@@ -31,7 +31,8 @@ decisions change.
   with `Authorization: Bearer <jwt>` (Lemmy 0.19+). The response's `next_page`
   is passed back as `page_cursor` to load more. Votes use
   `POST /api/v3/post/like` with `{ post_id, score }`.
-- Comments use `GET /api/v3/comment/list?post_id=…&sort=Top&limit=100&max_depth=8`.
+- Comments use `GET /api/v3/comment/list?post_id=…&type_=All&sort=Top&limit=100&max_depth=8`
+  (`type_=All` is required for federated comments).
   Lemmy returns a flat list; `qml/core/comments.js` builds the tree from
   `comment.path` and flattens it depth-first with siblings ordered by score
   (one Top view for now). Comment votes use `POST /api/v3/comment/like` with

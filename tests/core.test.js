@@ -212,7 +212,7 @@ test("comments requests the top comments for a post with the token", () => {
     assert.strictEqual(result.comments[0].comment.id, 7)
     assert.strictEqual(
         FakeXHR.last.url,
-        "https://lemmy.world/api/v3/comment/list?post_id=42&sort=Top&limit=100&max_depth=8"
+        "https://lemmy.world/api/v3/comment/list?post_id=42&type_=All&sort=Top&limit=100&max_depth=8"
     )
     assert.strictEqual(FakeXHR.last.method, "GET")
     assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
