@@ -1,5 +1,5 @@
 {
-    "name": "lemingue.ut",
+    "name": "lemingue.gv-ut",
     "description": "Native Lemmy client for Ubuntu Touch",
     "architecture": "$ENV{ARCH}",
     "title": "Lemingue",
@@ -10,6 +10,6 @@
         }
     },
     "version": "0.1.0",
-    "maintainer": "Your Name <you@example.com>",
+    "maintainer": "Gonçalo Valério <gon@ovalerio.net>",
     "framework": "$ENV{CLICK_FRAMEWORK}"
 }

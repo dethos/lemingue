@@ -7,7 +7,7 @@ import "pages"
 MainView {
     id: app
     objectName: "mainView"
-    applicationName: "lemingue.ut"
+    applicationName: "lemingue.gv-ut"
     anchorToKeyboard: true
 
     width: units.gu(45)

@@ -146,9 +146,9 @@ pull request, plus CodeQL and a `clickable build` in the official Ubuntu Touch
 
 ## Notes
 
-- `manifest.json.in` uses the placeholder app id `lemingue.ut` and a placeholder
-  maintainer. Change both before publishing, and keep
-  `MainView.applicationName` in `qml/Main.qml` in sync.
+- The published app id is `lemingue.gv-ut`, set in `manifest.json.in` and
+  `MainView.applicationName` in `qml/Main.qml`. Keep the two in sync; OpenStore
+  rejects packages where they differ.
 - The AppArmor `policy_version` is `2404.1` to match the 24.04 framework. If
   you build for 20.04, set `framework: ubuntu-sdk-20.04` in `clickable.yaml`
   and `policy_version` to `20.04`.
