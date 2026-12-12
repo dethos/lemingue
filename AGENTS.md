@@ -54,6 +54,18 @@ decisions change.
   posts; both post lists page with `page_cursor` / `next_page`.
   Feed and search rows open the preview; the shared row is
   `qml/components/PostListItem.qml`.
+- The inbox merges replies (`GET /api/v3/user/replies?sort=New&limit=50&unread_only=false`),
+  mentions (`GET /api/v3/user/mention?sort=New&limit=50&unread_only=false`) and
+  private messages (`GET /api/v3/private_message/list?limit=50&unread_only=false`).
+  `qml/core/inbox.js` maps and sorts them newest first. Mark-read uses
+  `POST /api/v3/comment/mark_as_read` (`comment_reply_id`),
+  `POST /api/v3/user/mention/mark_as_read` (`person_mention_id`) or
+  `POST /api/v3/private_message/mark_as_read` (`private_message_id`), all with
+  `{ read }`. Replies and mentions open the post comments focused on that
+  comment when it is in the loaded page; private messages stay in the list. Inline replies use
+  `POST /api/v3/comment` for comments and `POST /api/v3/private_message` with
+  `{ recipient_id, content }` for private messages. Inbox rows keep every item
+  visible and mark unread ones with a dot and a tinted background.
 - Article links open in the system browser until an in-app post view exists.
 - Session tokens stay in the app's AppArmor-confined settings, out of logs and
   URLs, and are removed on sign-out. UT has no Secret Service/keyring for

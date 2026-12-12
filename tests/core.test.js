@@ -23,20 +23,28 @@ class FakeXHR {
 
     send(body) {
         this.body = body
-        const response = FakeXHR.next
+        const response = FakeXHR.responses.length > 0
+            ? FakeXHR.responses.shift()
+            : FakeXHR.next
         this.status = response.status
         this.responseText = response.body === undefined ? "" : JSON.stringify(response.body)
         this.readyState = FakeXHR.DONE
         FakeXHR.last = this
+        FakeXHR.requests.push(this)
         this.onreadystatechange()
     }
 }
 
 FakeXHR.DONE = 4
 FakeXHR.next = { status: 200, body: {} }
+FakeXHR.responses = []
+FakeXHR.requests = []
 
 test.beforeEach(() => {
     global.XMLHttpRequest = FakeXHR
+    FakeXHR.responses = []
+    FakeXHR.requests = []
+    FakeXHR.last = null
 })
 
 test("normalizeInstance adds a scheme and strips trailing slashes", () => {
@@ -280,6 +288,149 @@ test("voteComment rejects a missing comment_view", () => {
     assert.strictEqual(result, "Unexpected response from lemmy.world")
 })
 
+
+test("notifications loads replies, mentions and private messages together", () => {
+    FakeXHR.responses = [
+        { status: 200, body: { replies: [replyView] } },
+        { status: 200, body: { mentions: [mentionView] } },
+        { status: 200, body: { private_messages: [privateMessageView] } }
+    ]
+    let result
+
+    api.notifications("lemmy.world", "token-123", (error, data) => {
+        result = { error, data }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.data.replies.length, 1)
+    assert.strictEqual(result.data.mentions.length, 1)
+    assert.strictEqual(result.data.privateMessages.length, 1)
+    assert.deepStrictEqual(FakeXHR.requests.map((request) => request.url), [
+        "https://lemmy.world/api/v3/user/replies?sort=New&limit=50&unread_only=false",
+        "https://lemmy.world/api/v3/user/mention?sort=New&limit=50&unread_only=false",
+        "https://lemmy.world/api/v3/private_message/list?limit=50&unread_only=false"
+    ])
+    assert.ok(FakeXHR.requests.every(
+        (request) => request.headers["Authorization"] === "Bearer token-123"
+    ))
+})
+
+test("notifications rejects an unexpected response", () => {
+    FakeXHR.responses = [
+        { status: 200, body: { replies: [replyView] } },
+        { status: 200, body: { nope: true } },
+        { status: 200, body: { private_messages: [] } }
+    ]
+    let result
+
+    api.notifications("lemmy.world", "token-123", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
+test("markNotificationRead marks a comment reply read", () => {
+    FakeXHR.next = { status: 200, body: { comment_reply_view: replyView } }
+    let result
+
+    api.markNotificationRead("lemmy.world", "token-123", "reply", 101, true,
+                             (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.comment_reply.id, 101)
+    assert.strictEqual(FakeXHR.last.url,
+                       "https://lemmy.world/api/v3/comment/mark_as_read")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        comment_reply_id: 101,
+        read: true
+    })
+})
+
+test("markNotificationRead marks a mention read", () => {
+    FakeXHR.next = { status: 200, body: { person_mention_view: mentionView } }
+    let result
+
+    api.markNotificationRead("lemmy.world", "token-123", "mention", 102, true,
+                             (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.person_mention.id, 102)
+    assert.strictEqual(FakeXHR.last.url,
+                       "https://lemmy.world/api/v3/user/mention/mark_as_read")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        person_mention_id: 102,
+        read: true
+    })
+})
+
+test("markNotificationRead uses the private message endpoint", () => {
+    FakeXHR.next = { status: 200, body: { private_message_view: privateMessageView } }
+    let result
+
+    api.markNotificationRead("lemmy.world", "token-123", "message", 301, true,
+                             (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.private_message.id, 301)
+    assert.strictEqual(FakeXHR.last.url,
+                       "https://lemmy.world/api/v3/private_message/mark_as_read")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        private_message_id: 301,
+        read: true
+    })
+})
+
+test("markNotificationRead rejects an unknown kind without a request", () => {
+    let result
+
+    api.markNotificationRead("lemmy.world", "token-123", "other", 101, true,
+                             (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unknown notification")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("createPrivateMessage posts the recipient and content", () => {
+    FakeXHR.next = { status: 200, body: { private_message_view: privateMessageView } }
+    let result
+
+    api.createPrivateMessage("lemmy.world", "token-123", 10, "  Hello  ",
+                             (error, view) => {
+        result = { error, view }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.private_message.id, 301)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/private_message")
+    assert.strictEqual(FakeXHR.last.method, "POST")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+    assert.deepStrictEqual(JSON.parse(FakeXHR.last.body), {
+        recipient_id: 10,
+        content: "Hello"
+    })
+})
+
+test("createPrivateMessage rejects empty content without a request", () => {
+    let result
+
+    api.createPrivateMessage("lemmy.world", "token-123", 10, "  ", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Enter a message")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
 test("login reports rejected credentials", () => {
     FakeXHR.next = { status: 401, body: { error: "incorrect_login" } }
     let result
@@ -353,6 +504,33 @@ test("known instances are unique and non-empty", () => {
     assert.strictEqual(new Set(accounts.knownInstances).size, accounts.knownInstances.length)
     assert.ok(accounts.knownInstances.every((host) => host.indexOf("/") === -1))
 })
+
+
+const replyView = {
+    comment_reply: { id: 101, read: false, published: "2024-06-02T10:00:00Z" },
+    comment: { id: 201, content: "Nice post", path: "0.201", post_id: 42 },
+    creator: { id: 9, name: "bob" },
+    post: { id: 42, name: "Hello Lemmy", body: "Post body" },
+    community: { id: 12, name: "test", title: "Test" },
+    counts: { score: 4 },
+    my_vote: 1
+}
+
+const mentionView = {
+    person_mention: { id: 102, read: true, published: "2024-06-01T10:00:00Z" },
+    comment: { id: 202, content: "Hello @alice", path: "0.202", post_id: 42 },
+    creator: { id: 9, name: "bob" },
+    post: { id: 42, name: "Hello Lemmy", body: "Post body" },
+    community: { id: 12, name: "test", title: "Test" },
+    counts: { score: 2 },
+    my_vote: 0
+}
+
+const privateMessageView = {
+    private_message: { id: 301, content: "Hi there", read: false, published: "2024-06-03T10:00:00Z" },
+    creator: { id: 10, name: "carol" },
+    recipient: { id: 1, name: "alice" }
+}
 
 const communityView = {
     community: {

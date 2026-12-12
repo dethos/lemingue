@@ -120,6 +120,9 @@ MainView {
             onSubmitPostRequested: pageStack.push(submitPostComponent, {
                 account: app.defaultAccount
             })
+            onInboxRequested: pageStack.push(inboxComponent, {
+                account: app.defaultAccount
+            })
             onCommunityRequested: pageStack.push(communityComponent, {
                 account: app.defaultAccount,
                 communityId: communityId
@@ -153,6 +156,21 @@ MainView {
             onCommunityRequested: pageStack.push(communityComponent, {
                 account: app.defaultAccount,
                 communityId: communityId
+            })
+        }
+    }
+
+    Component {
+        id: inboxComponent
+        InboxPage {
+            onCommentsRequested: pageStack.push(commentsComponent, {
+                account: app.defaultAccount,
+                postId: postId,
+                postTitle: postTitle,
+                postBody: postBody,
+                postUrl: postUrl,
+                postVoteKnown: false,
+                focusCommentId: commentId
             })
         }
     }

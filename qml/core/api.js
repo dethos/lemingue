@@ -383,6 +383,122 @@ function communityPosts(instance, token, communityId, callback, cursor) {
     })
 }
 
+function notifications(instance, token, callback) {
+    // The inbox is three separate Lemmy endpoints; fetch them together so the
+    // page can show one newest-first list.
+    // shortcut: newest 50 of each kind; add paging if that becomes limiting.
+    var pending = 3
+    var failed = false
+    var result = { replies: [], mentions: [], privateMessages: [] }
+
+    function done(key, field, error, data) {
+        if (failed) return
+        if (error) {
+            failed = true
+            callback(error)
+            return
+        }
+        if (!data || !Array.isArray(data[field])) {
+            failed = true
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        result[key] = data[field]
+        pending--
+        if (pending === 0) callback(null, result)
+    }
+
+    request(instance, "GET",
+            "user/replies?sort=New&limit=50&unread_only=false",
+            null, token, function(error, data) {
+        done("replies", "replies", error, data)
+    })
+    request(instance, "GET",
+            "user/mention?sort=New&limit=50&unread_only=false",
+            null, token, function(error, data) {
+        done("mentions", "mentions", error, data)
+    })
+    request(instance, "GET",
+            "private_message/list?limit=50&unread_only=false",
+            null, token, function(error, data) {
+        done("privateMessages", "private_messages", error, data)
+    })
+}
+
+var readEndpoints = {
+    reply: {
+        path: "comment/mark_as_read",
+        idKey: "comment_reply_id",
+        viewKey: "comment_reply_view"
+    },
+    mention: {
+        path: "user/mention/mark_as_read",
+        idKey: "person_mention_id",
+        viewKey: "person_mention_view"
+    },
+    message: {
+        path: "private_message/mark_as_read",
+        idKey: "private_message_id",
+        viewKey: "private_message_view"
+    }
+}
+
+function markNotificationRead(instance, token, kind, id, read, callback) {
+    var endpoint = readEndpoints[kind]
+    if (!endpoint) {
+        callback("Unknown notification")
+        return
+    }
+    if (!id) {
+        callback("Missing notification")
+        return
+    }
+    if (read !== true && read !== false) {
+        callback("Invalid read state")
+        return
+    }
+    var body = {}
+    body[endpoint.idKey] = id
+    body.read = read
+    request(instance, "POST", endpoint.path, body, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data[endpoint.viewKey]) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data[endpoint.viewKey])
+    })
+}
+
+function createPrivateMessage(instance, token, recipientId, content, callback) {
+    if (!recipientId) {
+        callback("Missing recipient")
+        return
+    }
+    var text = String(content === undefined || content === null ? "" : content).trim()
+    if (!text) {
+        callback("Enter a message")
+        return
+    }
+    request(instance, "POST", "private_message", {
+        recipient_id: recipientId,
+        content: text
+    }, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.private_message_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.private_message_view)
+    })
+}
+
 function login(instance, username, password, callback) {
     request(instance, "POST", "user/login", {
         username_or_email: username,
@@ -413,6 +529,9 @@ if (typeof module !== "undefined" && module.exports) {
         createPost: createPost,
         createComment: createComment,
         voteComment: voteComment,
+        notifications: notifications,
+        markNotificationRead: markNotificationRead,
+        createPrivateMessage: createPrivateMessage,
         subscriptions: subscriptions,
         searchCommunities: searchCommunities,
         followCommunity: followCommunity,

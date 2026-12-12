@@ -16,6 +16,8 @@ Page {
     property int postScore: 0
     property int postMyVote: 0
     property bool postVoting: false
+    property bool postVoteKnown: true
+    property int focusCommentId: 0
 
     property int replyTarget: -1
     property bool posting: false
@@ -133,7 +135,13 @@ Page {
                 items.push(Comments.toItem(views[i]))
             }
             page.allComments = Comments.threaded(items)
-            page.rebuildComments()
+            var focusIndex = page.rebuildComments(page.focusCommentId)
+            if (focusIndex >= 0) {
+                page.focusCommentId = 0
+                Qt.callLater(function() {
+                    list.positionViewAtIndex(focusIndex, ListView.Beginning)
+                })
+            }
         })
     }
 
@@ -369,6 +377,7 @@ Page {
                             spacing: units.gu(1)
 
                             VoteButtons {
+                                visible: page.postVoteKnown
                                 score: page.postScore
                                 myVote: page.postMyVote
                                 interactive: !page.postVoting

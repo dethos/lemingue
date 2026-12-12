@@ -5,6 +5,7 @@ Column {
     id: composer
 
     property string placeholderText: ""
+    property string submitText: i18n.tr("Post")
     property bool busy: false
 
     signal submit(string text)
@@ -39,7 +40,7 @@ Column {
         }
 
         Button {
-            text: i18n.tr("Post")
+            text: composer.submitText
             enabled: !composer.busy && input.text.trim() !== ""
             onClicked: composer.submit(input.text)
         }

@@ -18,6 +18,7 @@ Page {
     signal signOutRequested()
     signal searchRequested()
     signal submitPostRequested()
+    signal inboxRequested()
     signal communityRequested(int communityId)
     signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, int postScore, int postMyVote)
 
@@ -122,14 +123,14 @@ Page {
                 onTriggered: page.load()
             },
             Action {
-                iconName: ""
-                text: ""
-                enabled: false
-            },
-            Action {
                 iconName: "compose"
                 text: i18n.tr("New post")
                 onTriggered: page.submitPostRequested()
+            },
+            Action {
+                iconName: "messages"
+                text: i18n.tr("Inbox")
+                onTriggered: page.inboxRequested()
             },
             Action {
                 iconName: "find"
