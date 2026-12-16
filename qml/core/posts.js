@@ -6,6 +6,11 @@ function externalUrl(value) {
     return /^https?:\/\/[^\s]+$/i.test(s) ? s : ""
 }
 
+function domain(url) {
+    var match = /^https?:\/\/(?:[^@\/\s]+@)?([^\/?#\s]+)/i.exec(String(url || "").trim())
+    return match ? match[1].replace(/^www\./i, "").toLowerCase() : ""
+}
+
 function number(value) {
     var n = Number(value)
     return isFinite(n) ? n : 0
@@ -42,6 +47,7 @@ function nextVote(current, pressed) {
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         externalUrl: externalUrl,
+        domain: domain,
         toItem: toItem,
         nextVote: nextVote
     }

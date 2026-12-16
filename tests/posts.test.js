@@ -32,6 +32,13 @@ test("toItem maps a PostView to feed fields", () => {
     })
 })
 
+test("domain extracts the display host", () => {
+    assert.strictEqual(posts.domain("https://www.example.com/article?id=1"), "example.com")
+    assert.strictEqual(posts.domain("http://news.example.org:8080/a"), "news.example.org:8080")
+    assert.strictEqual(posts.domain("javascript:alert(1)"), "")
+    assert.strictEqual(posts.domain(null), "")
+})
+
 test("toItem tolerates missing optional fields", () => {
     const item = posts.toItem({
         post: { id: 7, name: "Text post", url: null },

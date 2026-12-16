@@ -13,6 +13,7 @@ Page {
     property string postTitle: ""
     property string postBody: ""
     property string postUrl: ""
+    property string postCreator: ""
     property int postScore: 0
     property int postMyVote: 0
     property bool postVoting: false
@@ -34,6 +35,12 @@ Page {
     // shortcut: deeper replies share the deepest indent once the cap is reached.
     readonly property int maxIndent: 6
     readonly property int commentIndent: units.gu(4)
+
+    function postMeta() {
+        var domain = Posts.domain(page.postUrl)
+        if (!page.postCreator) return domain
+        return domain ? domain + " by " + page.postCreator : page.postCreator
+    }
 
     function indentFor(depth) {
         return page.commentIndent + Math.min(depth, page.maxIndent) * units.gu(2.5)
@@ -362,6 +369,15 @@ Page {
                                 enabled: page.postUrl !== ""
                                 onClicked: Qt.openUrlExternally(page.postUrl)
                             }
+                        }
+
+                        Label {
+                            width: parent.width
+                            visible: text !== ""
+                            text: page.postMeta()
+                            fontSize: "small"
+                            elide: Text.ElideRight
+                            color: theme.palette.normal.backgroundSecondaryText
                         }
 
                         MarkdownLabel {

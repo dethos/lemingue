@@ -1,6 +1,7 @@
 import QtQuick 2.7
 import Lomiri.Components 1.3
 import "../core/markdown.js" as Markdown
+import "../core/posts.js" as Posts
 
 ListItem {
     id: root
@@ -54,11 +55,18 @@ ListItem {
     }
 
     function metaText() {
-        var community = escapeHtml(root.community)
+        var community = root.community
+            ? (root.communityId
+                ? "<a href=\"community\">" + escapeHtml(root.community) + "</a>"
+                : escapeHtml(root.community))
+            : ""
+        var domain = escapeHtml(Posts.domain(root.url))
         var creator = escapeHtml(root.creator)
-        if (!community) return creator
-        if (root.communityId) community = "<a href=\"community\">" + community + "</a>"
-        return creator ? community + " · " + creator : community
+
+        var text = community
+        if (domain) text = text ? text + " (" + domain + ")" : domain
+        if (creator) text = text ? text + " by " + creator : creator
+        return text
     }
 
     Column {
@@ -82,19 +90,6 @@ ListItem {
             font.weight: Font.DemiBold
         }
 
-        // shortcut: feed previews stay plain text to keep rows compact; the
-        // full post renders Markdown on its page.
-        Label {
-            width: parent.width
-            visible: text !== ""
-            text: Markdown.preview(root.body)
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            fontSize: "small"
-            color: theme.palette.normal.backgroundSecondaryText
-        }
-
         Label {
             width: parent.width
             visible: text !== ""
@@ -106,6 +101,19 @@ ListItem {
             color: theme.palette.normal.backgroundSecondaryText
 
             onLinkActivated: root.communityRequested()
+        }
+
+        // shortcut: feed previews stay plain text to keep rows compact; the
+        // full post renders Markdown on its page.
+        Label {
+            width: parent.width
+            visible: text !== ""
+            text: Markdown.preview(root.body)
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            fontSize: "small"
+            color: theme.palette.normal.backgroundSecondaryText
         }
 
         Row {
