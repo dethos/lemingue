@@ -9,6 +9,7 @@ ListItem {
     property string title: ""
     property string body: ""
     property string url: ""
+    property string thumbnail: ""
     property string community: ""
     property int communityId: 0
     property string creator: ""
@@ -69,11 +70,29 @@ ListItem {
         return text
     }
 
+    Image {
+        id: thumbnail
+        anchors {
+            top: postColumn.top
+            bottom: postColumn.bottom
+            left: parent.left
+            leftMargin: units.gu(2)
+        }
+        width: Math.min(units.gu(14), root.width / 3)
+        visible: root.thumbnail !== ""
+        source: root.thumbnail
+        sourceSize.width: width
+        sourceSize.height: height
+        asynchronous: true
+        fillMode: Image.PreserveAspectCrop
+        clip: true
+    }
+
     Column {
         id: postColumn
         anchors {
             top: parent.top
-            left: parent.left
+            left: thumbnail.visible ? thumbnail.right : parent.left
             right: parent.right
             topMargin: units.gu(2) + (root.pageBreak ? units.gu(2) : 0)
             leftMargin: units.gu(2)

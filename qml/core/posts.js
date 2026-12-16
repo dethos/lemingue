@@ -30,6 +30,7 @@ function toItem(view) {
         title: post.name || "",
         body: body,
         url: externalUrl(post.url),
+        thumbnail: externalUrl(post.thumbnail_url),
         communityId: community.id || 0,
         community: community.title || community.name || "",
         creator: creator.display_name || creator.name || "",

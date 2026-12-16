@@ -13,6 +13,7 @@ Page {
     property string postTitle: ""
     property string postBody: ""
     property string postUrl: ""
+    property string postThumbnail: ""
     property string postCreator: ""
     property int postScore: 0
     property int postMyVote: 0
@@ -378,6 +379,18 @@ Page {
                             fontSize: "small"
                             elide: Text.ElideRight
                             color: theme.palette.normal.backgroundSecondaryText
+                        }
+
+                        Image {
+                            width: parent.width
+                            visible: page.postThumbnail !== ""
+                            source: page.postThumbnail
+                            sourceSize.width: width
+                            asynchronous: true
+                            fillMode: Image.PreserveAspectFit
+                            height: implicitWidth > 0
+                                ? width * implicitHeight / implicitWidth
+                                : 0
                         }
 
                         MarkdownLabel {

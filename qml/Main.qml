@@ -133,6 +133,7 @@ MainView {
                 postTitle: postTitle,
                 postBody: postBody,
                 postUrl: postUrl,
+                postThumbnail: postThumbnail,
                 postCreator: postCreator,
                 postScore: postScore,
                 postMyVote: postMyVote
@@ -185,6 +186,7 @@ MainView {
                 postTitle: postTitle,
                 postBody: postBody,
                 postUrl: postUrl,
+                postThumbnail: postThumbnail,
                 postCreator: postCreator,
                 postScore: postScore,
                 postMyVote: postMyVote
