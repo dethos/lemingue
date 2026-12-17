@@ -464,6 +464,22 @@ var readEndpoints = {
     }
 }
 
+function unreadCount(instance, token, callback) {
+    request(instance, "GET", "user/unread_count", null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || typeof data !== "object") {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        var count = Number(data.replies) + Number(data.mentions) +
+                    Number(data.private_messages)
+        callback(null, isFinite(count) && count > 0 ? count : 0)
+    })
+}
+
 function markNotificationRead(instance, token, kind, id, read, callback) {
     var endpoint = readEndpoints[kind]
     if (!endpoint) {
@@ -553,6 +569,7 @@ if (typeof module !== "undefined" && module.exports) {
         createComment: createComment,
         voteComment: voteComment,
         notifications: notifications,
+        unreadCount: unreadCount,
         markNotificationRead: markNotificationRead,
         createPrivateMessage: createPrivateMessage,
         subscriptions: subscriptions,

@@ -88,6 +88,14 @@ MainView {
         Component.onCompleted: app.start()
     }
 
+    Connections {
+        target: pageStack
+        onCurrentPageChanged: {
+            var current = pageStack.currentPage
+            if (current && current.refreshUnread) current.refreshUnread()
+        }
+    }
+
     Component {
         id: onboardingComponent
         OnboardingPage {

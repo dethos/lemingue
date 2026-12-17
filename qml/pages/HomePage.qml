@@ -14,6 +14,7 @@ Page {
     property bool ready: false
     property string nextPage: ""
     property bool loadingMore: false
+    property int unread: 0
 
     signal signOutRequested()
     signal searchRequested()
@@ -21,6 +22,7 @@ Page {
     signal inboxRequested()
     signal communityRequested(int communityId)
     signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, string postThumbnail, string postCreator, int postScore, int postMyVote)
+
 
     function load() {
         if (!account || !account.token) return
@@ -89,20 +91,43 @@ Page {
         if (url) Qt.openUrlExternally(url)
     }
 
+    function refreshUnread() {
+        if (!page.account || !page.account.token) {
+            page.unread = 0
+            return
+        }
+        Api.unreadCount(page.account.instance, page.account.token,
+                        function(error, count) {
+            if (!error) page.unread = count
+        })
+    }
+
+    Timer {
+        interval: 300000
+        repeat: true
+        running: page.account !== null && page.account !== undefined
+        onTriggered: page.refreshUnread()
+    }
+
     Component.onCompleted: {
         page.ready = true
         page.load()
+        page.refreshUnread()
     }
 
     onAccountChanged: {
-        if (page.ready) page.load()
+        if (page.ready) {
+            page.load()
+            page.refreshUnread()
+        }
     }
 
     header: PageHeader {
         id: pageHeader
         title: i18n.tr("Subscribed")
         subtitle: page.account
-            ? page.account.username + "@" + Api.host(page.account.instance)
+            ? page.account.username + "@" + Api.host(page.account.instance) +
+              (page.unread > 0 ? " · " + i18n.tr("%1 unread").arg(page.unread) : "")
             : ""
 
         trailingActionBar.actions: [
@@ -130,6 +155,13 @@ Page {
             Action {
                 iconName: "messages"
                 text: i18n.tr("Inbox")
+                visible: page.unread === 0
+                onTriggered: page.inboxRequested()
+            },
+            Action {
+                iconSource: Qt.resolvedUrl("../../assets/messages-unread.svg")
+                text: i18n.tr("Inbox, %1 unread").arg(page.unread)
+                visible: page.unread > 0
                 onTriggered: page.inboxRequested()
             },
             Action {

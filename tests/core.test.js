@@ -468,6 +468,22 @@ test("server outages are reported as network problems", () => {
     assert.strictEqual(api.isNetworkError(result), true)
 })
 
+test("unreadCount sums unread inbox items", () => {
+    FakeXHR.next = {
+        status: 200,
+        body: { replies: 2, mentions: 1, private_messages: 3 }
+    }
+    let result
+
+    api.unreadCount("lemmy.world", "t", (error, count) => {
+        result = { error, count }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.count, 6)
+    assert.strictEqual(FakeXHR.last.url, "https://lemmy.world/api/v3/user/unread_count")
+})
+
 test("parse ignores corrupt or incomplete accounts", () => {
     assert.deepStrictEqual(accounts.parse("not json"), [])
     assert.deepStrictEqual(accounts.parse("{}"), [])
