@@ -66,9 +66,9 @@ Page {
                 width: parent.width - units.gu(4)
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: page.error !== ""
-                text: page.error
+                text: Api.errorText(page.error)
                 wrapMode: Text.Wrap
-                color: theme.palette.normal.negative
+                color: Api.isNetworkError(page.error) ? theme.palette.normal.backgroundSecondaryText : theme.palette.normal.negative
             }
 
             Label {

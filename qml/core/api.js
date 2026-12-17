@@ -79,6 +79,21 @@ var errorMessages = {
     not_logged_in: "Please log in again"
 }
 
+var NETWORK_PREFIX = "\u0000network:"
+
+function networkError(message) {
+    return NETWORK_PREFIX + message
+}
+
+function isNetworkError(error) {
+    return String(error || "").indexOf(NETWORK_PREFIX) === 0
+}
+
+function errorText(error) {
+    var text = String(error === undefined || error === null ? "" : error)
+    return isNetworkError(text) ? text.slice(NETWORK_PREFIX.length) : text
+}
+
 function requestError(xhr) {
     try {
         var data = JSON.parse(xhr.responseText)
@@ -123,13 +138,19 @@ function request(instance, method, path, body, token, callback) {
             }
             finish(null, data)
         } else if (xhr.status === 0) {
-            finish("Can't reach " + host(instance))
+            finish(networkError("Can't reach " + host(instance) +
+                   ". Check your Wi-Fi or mobile data connection. If other apps are online, the instance may be down."))
+        } else if (xhr.status === 502 || xhr.status === 503 || xhr.status === 504) {
+            finish(networkError(host(instance) + " is temporarily unavailable. Try again later."))
+        } else if (xhr.status >= 500) {
+            finish(networkError(host(instance) + " is having server problems. Try again later."))
         } else {
             finish(requestError(xhr))
         }
     }
     xhr.ontimeout = function() {
-        finish("Request timed out")
+        finish(networkError("No response from " + host(instance) +
+               ". Check your connection or try again later."))
     }
     xhr.open(method, url)
     xhr.setRequestHeader("Accept", "application/json")
@@ -522,6 +543,8 @@ if (typeof module !== "undefined" && module.exports) {
         host: host,
         instanceProblem: instanceProblem,
         buildUrl: buildUrl,
+        isNetworkError: isNetworkError,
+        errorText: errorText,
         request: request,
         feed: feed,
         vote: vote,

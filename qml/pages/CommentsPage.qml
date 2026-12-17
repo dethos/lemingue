@@ -314,9 +314,9 @@ Page {
                 margins: units.gu(2)
             }
             visible: page.error !== ""
-            text: page.error
+            text: Api.errorText(page.error)
             wrapMode: Text.Wrap
-            color: theme.palette.normal.negative
+            color: Api.isNetworkError(page.error) ? theme.palette.normal.backgroundSecondaryText : theme.palette.normal.negative
         }
 
         ListModel { id: commentModel }

@@ -451,7 +451,21 @@ test("login reports an unreachable instance", () => {
         result = error
     })
 
-    assert.strictEqual(result, "Can't reach lemmy.world")
+    assert.match(api.errorText(result), /^Can't reach lemmy\.world\./)
+    assert.strictEqual(api.isNetworkError(result), true)
+})
+
+test("server outages are reported as network problems", () => {
+    FakeXHR.next = { status: 503, body: undefined }
+    let result
+
+    api.feed("lemmy.world", "t", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(api.errorText(result),
+                       "lemmy.world is temporarily unavailable. Try again later.")
+    assert.strictEqual(api.isNetworkError(result), true)
 })
 
 test("parse ignores corrupt or incomplete accounts", () => {

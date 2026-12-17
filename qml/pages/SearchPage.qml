@@ -2,6 +2,7 @@ import QtQuick 2.7
 import Lomiri.Components 1.3
 import "../core/api.js" as Api
 import "../core/communities.js" as Communities
+import "../components"
 
 Page {
     id: page
@@ -138,10 +139,18 @@ Page {
                 rightMargin: units.gu(2)
                 topMargin: units.gu(1)
             }
-            visible: page.error !== ""
-            text: page.error
+            visible: page.error !== "" && (!Api.isNetworkError(page.error) || communityModel.count > 0)
+            text: Api.errorText(page.error)
             wrapMode: Text.Wrap
-            color: theme.palette.normal.negative
+            color: Api.isNetworkError(page.error) ? theme.palette.normal.backgroundSecondaryText : theme.palette.normal.negative
+        }
+
+        ConnectionState {
+            anchors.centerIn: parent
+            width: parent.width - units.gu(8)
+            visible: Api.isNetworkError(page.error) && communityModel.count === 0
+            text: Api.errorText(page.error)
+            onRetryRequested: page.load()
         }
 
         ListModel { id: communityModel }
