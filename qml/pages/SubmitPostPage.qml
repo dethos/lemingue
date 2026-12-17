@@ -8,6 +8,7 @@ Page {
     id: page
 
     property var account
+    property int communityId: 0
     property var communityItems: []
     property var communityNames: []
     property bool loading: false
@@ -35,14 +36,16 @@ Page {
             }
             var items = []
             var names = []
+            var selected = 0
             for (var i = 0; i < views.length; i++) {
                 var item = Communities.toItem(views[i], page.account.instance)
+                if (item.communityId === page.communityId) selected = i
                 items.push(item)
                 names.push(item.title + " · " + item.name)
             }
             page.communityItems = items
             page.communityNames = names
-            communitySelector.selectedIndex = items.length > 0 ? 0 : -1
+            communitySelector.selectedIndex = items.length > 0 ? selected : -1
         })
     }
 

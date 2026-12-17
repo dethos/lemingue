@@ -338,5 +338,34 @@ Page {
             running: page.loading && postModel.count === 0
             visible: running
         }
+        BottomEdge {
+            id: newPostEdge
+            width: parent.width
+            height: parent.height
+            property var hostPage: page
+
+            hint.text: i18n.tr("New post")
+            hint.iconName: "compose"
+
+            contentComponent: Component {
+                Rectangle {
+                    width: newPostEdge.width
+                    height: newPostEdge.height
+                    color: theme.palette.normal.background
+
+                    SubmitPostPage {
+                        anchors.fill: parent
+                        account: newPostEdge.hostPage.account
+                        communityId: newPostEdge.hostPage.communityId
+                        onPosted: {
+                            newPostEdge.collapse()
+                            newPostEdge.hostPage.load()
+                        }
+                    }
+                }
+            }
+        }
+
     }
+
 }

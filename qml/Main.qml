@@ -125,9 +125,6 @@ MainView {
             onSearchRequested: pageStack.push(searchComponent, {
                 account: app.defaultAccount
             })
-            onSubmitPostRequested: pageStack.push(submitPostComponent, {
-                account: app.defaultAccount
-            })
             onInboxRequested: pageStack.push(inboxComponent, {
                 account: app.defaultAccount
             })
@@ -146,17 +143,6 @@ MainView {
                 postScore: postScore,
                 postMyVote: postMyVote
             })
-        }
-    }
-
-    Component {
-        id: submitPostComponent
-        SubmitPostPage {
-            onPosted: {
-                pageStack.pop()
-                if (pageStack.currentPage && pageStack.currentPage.load)
-                    pageStack.currentPage.load()
-            }
         }
     }
 

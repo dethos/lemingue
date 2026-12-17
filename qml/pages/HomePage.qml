@@ -18,7 +18,6 @@ Page {
 
     signal signOutRequested()
     signal searchRequested()
-    signal submitPostRequested()
     signal inboxRequested()
     signal communityRequested(int communityId)
     signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, string postThumbnail, string postCreator, int postScore, int postMyVote)
@@ -137,20 +136,10 @@ Page {
                 onTriggered: PopupUtils.open(signOutDialogComponent)
             },
             Action {
-                iconName: ""
-                text: ""
-                enabled: false
-            },
-            Action {
                 iconName: "reload"
                 text: i18n.tr("Refresh")
                 enabled: !page.loading
                 onTriggered: page.load()
-            },
-            Action {
-                iconName: "compose"
-                text: i18n.tr("New post")
-                onTriggered: page.submitPostRequested()
             },
             Action {
                 iconName: "messages"
@@ -171,7 +160,7 @@ Page {
             }
         ]
 
-        trailingActionBar.numberOfSlots: 6
+        trailingActionBar.numberOfSlots: 4
     }
 
     Component {
@@ -313,5 +302,33 @@ Page {
             running: page.loading && feedModel.count === 0
             visible: running
         }
+        BottomEdge {
+            id: newPostEdge
+            width: parent.width
+            height: parent.height
+            property var hostPage: page
+
+            hint.text: i18n.tr("New post")
+            hint.iconName: "compose"
+
+            contentComponent: Component {
+                Rectangle {
+                    width: newPostEdge.width
+                    height: newPostEdge.height
+                    color: theme.palette.normal.background
+
+                    SubmitPostPage {
+                        anchors.fill: parent
+                        account: newPostEdge.hostPage.account
+                        onPosted: {
+                            newPostEdge.collapse()
+                            newPostEdge.hostPage.load()
+                        }
+                    }
+                }
+            }
+        }
+
     }
+
 }
