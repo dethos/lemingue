@@ -9,7 +9,7 @@
             "desktop": "lemingue.desktop"
         }
     },
-    "version": "0.1.0",
+    "version": "0.2.0",
     "maintainer": "Gonçalo Valério <gon@ovalerio.net>",
     "framework": "$ENV{CLICK_FRAMEWORK}"
 }
