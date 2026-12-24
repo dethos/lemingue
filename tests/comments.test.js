@@ -8,7 +8,8 @@ test("toItem maps a CommentView to comment fields", () => {
         comment: {
             id: 7,
             content: "  A reply.  ",
-            path: "0.3.7"
+            path: "0.3.7",
+            published: "2024-06-02T10:00:00Z"
         },
         creator: { name: "bob", display_name: "Bob" },
         counts: { score: 4, child_count: 2 },
@@ -19,6 +20,7 @@ test("toItem maps a CommentView to comment fields", () => {
         commentId: 7,
         body: "A reply.",
         creator: "Bob",
+        published: "2024-06-02T10:00:00Z",
         path: "0.3.7",
         depth: 1,
         score: 4,
@@ -37,6 +39,7 @@ test("toItem tolerates missing optional fields", () => {
 
     assert.strictEqual(item.body, "")
     assert.strictEqual(item.creator, "alice")
+    assert.strictEqual(item.published, "")
     assert.strictEqual(item.depth, 0)
     assert.strictEqual(item.score, 0)
     assert.strictEqual(item.myVote, 0)

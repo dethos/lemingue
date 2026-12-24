@@ -34,6 +34,7 @@ function toItem(view) {
         communityId: community.id || 0,
         community: community.title || community.name || "",
         creator: creator.display_name || creator.name || "",
+        published: post.published || "",
         score: number(counts.score),
         comments: number(counts.comments),
         myVote: myVote,

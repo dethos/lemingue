@@ -13,6 +13,7 @@ ListItem {
     property string community: ""
     property int communityId: 0
     property string creator: ""
+    property string published: ""
     property int score: 0
     property int myVote: 0
     property int commentCount: 0
@@ -109,17 +110,30 @@ ListItem {
             font.weight: Font.DemiBold
         }
 
-        Label {
+        Row {
             width: parent.width
-            visible: text !== ""
-            text: metaText()
-            textFormat: Text.StyledText
-            linkColor: theme.palette.normal.backgroundText
-            elide: Text.ElideRight
-            fontSize: "small"
-            color: theme.palette.normal.backgroundSecondaryText
+            spacing: units.gu(0.35)
 
-            onLinkActivated: root.communityRequested()
+            Label {
+                id: metaLabel
+                width: Math.min(implicitWidth, parent.width -
+                    (relativeTime.visible
+                        ? relativeTime.width + parent.spacing : 0))
+                visible: text !== ""
+                text: metaText()
+                textFormat: Text.StyledText
+                linkColor: theme.palette.normal.backgroundText
+                elide: Text.ElideRight
+                fontSize: "small"
+                color: theme.palette.normal.backgroundSecondaryText
+
+                onLinkActivated: root.communityRequested()
+            }
+
+            RelativeTime {
+                id: relativeTime
+                published: root.published
+            }
         }
 
         // shortcut: feed previews stay plain text to keep rows compact; the

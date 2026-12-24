@@ -31,6 +31,7 @@ function toItem(view) {
         commentId: comment.id || 0,
         body: body,
         creator: creator.display_name || creator.name || "",
+        published: comment.published || "",
         path: path,
         depth: depthOf(path),
         score: number(counts.score),

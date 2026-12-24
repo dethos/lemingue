@@ -15,6 +15,7 @@ Page {
     property string postUrl: ""
     property string postThumbnail: ""
     property string postCreator: ""
+    property string postPublished: ""
     property int postScore: 0
     property int postMyVote: 0
     property bool postVoting: false
@@ -372,13 +373,26 @@ Page {
                             }
                         }
 
-                        Label {
+                        Row {
                             width: parent.width
-                            visible: text !== ""
-                            text: page.postMeta()
-                            fontSize: "small"
-                            elide: Text.ElideRight
-                            color: theme.palette.normal.backgroundSecondaryText
+                            spacing: units.gu(0.75)
+
+                            Label {
+                                id: postMetaLabel
+                                width: Math.min(implicitWidth, parent.width -
+                                    (postTime.visible
+                                        ? postTime.width + parent.spacing : 0))
+                                visible: text !== ""
+                                text: page.postMeta()
+                                fontSize: "small"
+                                elide: Text.ElideRight
+                                color: theme.palette.normal.backgroundSecondaryText
+                            }
+
+                            RelativeTime {
+                                id: postTime
+                                published: page.postPublished
+                            }
                         }
 
                         Image {
@@ -503,12 +517,25 @@ Page {
                                 ? disclosure.width + units.gu(0.5) : 0)
                             spacing: units.gu(0.25)
 
-                            Label {
+                            Row {
                                 width: parent.width
-                                text: model.creator
-                                fontSize: "small"
-                                elide: Text.ElideRight
-                                font.weight: Font.DemiBold
+                                spacing: units.gu(0.5)
+
+                                Label {
+                                    id: creatorLabel
+                                    width: Math.min(implicitWidth, parent.width -
+                                        (commentTime.visible
+                                            ? commentTime.width + parent.spacing : 0))
+                                    text: model.creator
+                                    fontSize: "small"
+                                    elide: Text.ElideRight
+                                    font.weight: Font.DemiBold
+                                }
+
+                                RelativeTime {
+                                    id: commentTime
+                                    published: model.published
+                                }
                             }
 
                             Label {
@@ -545,6 +572,7 @@ Page {
 
                         MouseArea {
                             anchors.fill: parent
+                            z: -1
                             enabled: model.hiddenCount > 0
                             onClicked: page.toggleComment(model.commentId)
                         }
