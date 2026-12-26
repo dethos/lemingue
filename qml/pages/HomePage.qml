@@ -20,7 +20,8 @@ Page {
     signal searchRequested()
     signal inboxRequested()
     signal communityRequested(int communityId)
-    signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, string postThumbnail, string postCreator, string postPublished, int postScore, int postMyVote)
+    signal userRequested(string username)
+    signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, string postThumbnail, string postCreator, string postCreatorHandle, string postPublished, int postScore, int postMyVote)
 
 
     function load() {
@@ -264,6 +265,7 @@ Page {
                 community: model.community
                 communityId: model.communityId
                 creator: model.creator
+                creatorHandle: model.creatorHandle
                 published: model.published
                 score: model.score
                 myVote: model.myVote
@@ -271,8 +273,9 @@ Page {
                 voting: model.voting
 
                 onVoteRequested: page.vote(index, pressed)
-                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.url, model.thumbnail, model.creator, model.published, model.score, model.myVote)
+                onCommentsRequested: page.commentsRequested(model.postId, model.title, model.body, model.url, model.thumbnail, model.creator, model.creatorHandle, model.published, model.score, model.myVote)
                 onCommunityRequested: page.communityRequested(model.communityId)
+                onUserRequested: page.userRequested(username)
                 onLinkRequested: page.openUrl(url)
             }
         }

@@ -12,6 +12,13 @@ function depthOf(path) {
     return Math.max(0, path.split(".").length - 2)
 }
 
+function creatorHandle(creator) {
+    creator = creator || {}
+    var name = typeof creator.name === "string" ? creator.name : ""
+    var match = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#]+)/i.exec(String(creator.actor_id || ""))
+    return name && match ? name + "@" + match[1].toLowerCase() : name
+}
+
 function parentId(path) {
     if (typeof path !== "string") return 0
     var parts = path.split(".")
@@ -31,6 +38,7 @@ function toItem(view) {
         commentId: comment.id || 0,
         body: body,
         creator: creator.display_name || creator.name || "",
+        creatorHandle: creatorHandle(creator),
         published: comment.published || "",
         path: path,
         depth: depthOf(path),
@@ -122,6 +130,7 @@ function threaded(items) {
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         depthOf: depthOf,
+        creatorHandle: creatorHandle,
         parentId: parentId,
         toItem: toItem,
         visible: visible,

@@ -13,6 +13,7 @@ ListItem {
     property string community: ""
     property int communityId: 0
     property string creator: ""
+    property string creatorHandle: ""
     property string published: ""
     property int score: 0
     property int myVote: 0
@@ -23,6 +24,7 @@ ListItem {
     signal voteRequested(int pressed)
     signal commentsRequested()
     signal communityRequested()
+    signal userRequested(string username)
     signal linkRequested()
 
     height: postColumn.height + units.gu(4) + (root.pageBreak ? units.gu(2) : 0)
@@ -63,7 +65,11 @@ ListItem {
                 : escapeHtml(root.community))
             : ""
         var domain = escapeHtml(Posts.domain(root.url))
-        var creator = escapeHtml(root.creator)
+        var creator = root.creator
+            ? (root.creatorHandle
+                ? "<a href=\"user\">" + escapeHtml(root.creator) + "</a>"
+                : escapeHtml(root.creator))
+            : ""
 
         var text = community
         if (domain) text = text ? text + " (" + domain + ")" : domain
@@ -127,7 +133,10 @@ ListItem {
                 fontSize: "small"
                 color: theme.palette.normal.backgroundSecondaryText
 
-                onLinkActivated: root.communityRequested()
+                onLinkActivated: {
+                    if (link === "user") root.userRequested(root.creatorHandle)
+                    else root.communityRequested()
+                }
             }
 
             RelativeTime {

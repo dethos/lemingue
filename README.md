@@ -77,10 +77,11 @@ qml/core/accounts.js  # account parsing/lookup and the popular instance list
 qml/core/posts.js     # maps PostView data to feed items
 qml/core/comments.js  # maps CommentView data and builds the comment thread
 qml/core/communities.js # maps CommunityView data for search and subscriptions
+qml/core/users.js     # maps user profiles and merges recent activity
 qml/core/inbox.js     # merges replies, mentions and private messages
 qml/core/markdown.js  # image sizing and plain-text previews for Markdown
-qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel, PostListItem, InboxListItem)
-qml/pages/            # onboarding, login, home, comments, search, community, submit, inbox
+qml/components/       # shared UI pieces (VoteButtons, MarkdownLabel, PostListItem, InboxListItem, ActivityListItem)
+qml/pages/            # onboarding, login, home, comments, search, community, profile, submit, inbox
 assets/logo.svg       # packaged app icon and splash image
 tests/                # Node tests for the JS core
 ```

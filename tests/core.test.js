@@ -739,6 +739,67 @@ test("communityPosts pages with a cursor and returns the next page", () => {
     )
 })
 
+test("userDetails requests one user with recent posts and comments", () => {
+    const personView = {
+        person: {
+            id: 9,
+            name: "bob",
+            display_name: "Bob",
+            actor_id: "https://lemmy.ml/u/bob",
+            published: "2024-01-02T03:04:05Z"
+        },
+        counts: { post_count: 4, comment_count: 12 }
+    }
+    FakeXHR.next = {
+        status: 200,
+        body: {
+            person_view: personView,
+            posts: [postView],
+            comments: [commentView]
+        }
+    }
+    let result
+
+    api.userDetails("lemmy.world", "token-123", "bob@lemmy.ml",
+                    (error, view, posts, comments) => {
+        result = { error, view, posts, comments }
+    })
+
+    assert.strictEqual(result.error, null)
+    assert.strictEqual(result.view.person.id, 9)
+    assert.strictEqual(result.posts.length, 1)
+    assert.strictEqual(result.comments.length, 1)
+    assert.strictEqual(
+        FakeXHR.last.url,
+        "https://lemmy.world/api/v3/user?username=bob%40lemmy.ml&sort=New&limit=50"
+    )
+    assert.strictEqual(FakeXHR.last.method, "GET")
+    assert.strictEqual(FakeXHR.last.headers["Authorization"], "Bearer token-123")
+})
+
+test("userDetails rejects a missing username without a request", () => {
+    FakeXHR.last = null
+    let result
+
+    api.userDetails("lemmy.world", "token-123", "  ", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Missing user")
+    assert.strictEqual(FakeXHR.last, null)
+})
+
+test("userDetails rejects an unexpected response", () => {
+    FakeXHR.next = { status: 200, body: { nope: true } }
+    let result
+
+    api.userDetails("lemmy.world", "token-123", "bob", (error) => {
+        result = error
+    })
+
+    assert.strictEqual(result, "Unexpected response from lemmy.world")
+})
+
 test("createComment posts a top-level comment", () => {
     FakeXHR.next = { status: 200, body: { comment_view: commentView } }
     let result

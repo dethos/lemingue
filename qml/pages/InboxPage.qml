@@ -18,6 +18,7 @@ Page {
     readonly property string markdownBase: account ? Api.normalizeInstance(account.instance) + "/" : ""
 
     signal commentsRequested(int postId, string postTitle, string postBody, string postUrl, int commentId)
+    signal userRequested(string username)
 
     function load() {
         if (!account || !account.token) return
@@ -244,6 +245,7 @@ Page {
                 kind: model.kind
                 key: model.key
                 creator: model.creator
+                creatorHandle: model.creatorHandle
                 community: model.community
                 title: model.postTitle
                 body: model.body
@@ -264,6 +266,7 @@ Page {
                 onOpenRequested: page.commentsRequested(model.postId, model.postTitle,
                                                         model.postBody, model.postUrl,
                                                         model.commentId)
+                onUserRequested: page.userRequested(model.creatorHandle)
                 onSubmit: page.submitReply(text)
                 onCancelReply: page.closeReply()
                 onComposerOpened: page.revealComposer(composer)

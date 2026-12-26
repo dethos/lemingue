@@ -16,6 +16,13 @@ function number(value) {
     return isFinite(n) ? n : 0
 }
 
+function creatorHandle(creator) {
+    creator = creator || {}
+    var name = typeof creator.name === "string" ? creator.name : ""
+    var match = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#]+)/i.exec(String(creator.actor_id || ""))
+    return name && match ? name + "@" + match[1].toLowerCase() : name
+}
+
 function toItem(view) {
     view = view || {}
     var post = view.post || {}
@@ -34,6 +41,7 @@ function toItem(view) {
         communityId: community.id || 0,
         community: community.title || community.name || "",
         creator: creator.display_name || creator.name || "",
+        creatorHandle: creatorHandle(creator),
         published: post.published || "",
         score: number(counts.score),
         comments: number(counts.comments),
@@ -50,6 +58,7 @@ if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         externalUrl: externalUrl,
         domain: domain,
+        creatorHandle: creatorHandle,
         toItem: toItem,
         nextVote: nextVote
     }

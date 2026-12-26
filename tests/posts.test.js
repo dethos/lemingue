@@ -28,12 +28,24 @@ test("toItem maps a PostView to feed fields", () => {
         communityId: 9,
         community: "Test Community",
         creator: "Alice",
+        creatorHandle: "alice",
         published: "2024-06-02T10:00:00Z",
         score: 5,
         comments: 3,
         myVote: 1,
         voting: false
     })
+})
+
+test("toItem builds a federated creator handle from the actor id", () => {
+    const item = posts.toItem({
+        creator: {
+            name: "alice",
+            actor_id: "https://lemmy.ml/u/alice"
+        }
+    })
+
+    assert.strictEqual(item.creatorHandle, "alice@lemmy.ml")
 })
 
 test("domain extracts the display host", () => {

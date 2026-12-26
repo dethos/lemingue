@@ -81,6 +81,14 @@ MainView {
         pageStack.push(onboardingComponent)
     }
 
+    function openProfile(username) {
+        if (!username) return
+        pageStack.push(profileComponent, {
+            account: app.defaultAccount,
+            username: username
+        })
+    }
+
     PageStack {
         id: pageStack
         anchors.fill: parent
@@ -132,6 +140,7 @@ MainView {
                 account: app.defaultAccount,
                 communityId: communityId
             })
+            onUserRequested: app.openProfile(username)
             onCommentsRequested: pageStack.push(commentsComponent, {
                 account: app.defaultAccount,
                 postId: postId,
@@ -140,6 +149,7 @@ MainView {
                 postUrl: postUrl,
                 postThumbnail: postThumbnail,
                 postCreator: postCreator,
+                postCreatorHandle: postCreatorHandle,
                 postPublished: postPublished,
                 postScore: postScore,
                 postMyVote: postMyVote
@@ -160,6 +170,7 @@ MainView {
     Component {
         id: inboxComponent
         InboxPage {
+            onUserRequested: app.openProfile(username)
             onCommentsRequested: pageStack.push(commentsComponent, {
                 account: app.defaultAccount,
                 postId: postId,
@@ -175,6 +186,7 @@ MainView {
     Component {
         id: communityComponent
         CommunityPage {
+            onUserRequested: app.openProfile(username)
             onCommentsRequested: pageStack.push(commentsComponent, {
                 account: app.defaultAccount,
                 postId: postId,
@@ -183,6 +195,7 @@ MainView {
                 postUrl: postUrl,
                 postThumbnail: postThumbnail,
                 postCreator: postCreator,
+                postCreatorHandle: postCreatorHandle,
                 postPublished: postPublished,
                 postScore: postScore,
                 postMyVote: postMyVote
@@ -191,7 +204,33 @@ MainView {
     }
 
     Component {
+        id: profileComponent
+        ProfilePage {
+            onCommunityRequested: pageStack.push(communityComponent, {
+                account: app.defaultAccount,
+                communityId: communityId
+            })
+            onCommentsRequested: pageStack.push(commentsComponent, {
+                account: app.defaultAccount,
+                postId: postId,
+                postTitle: postTitle,
+                postBody: postBody,
+                postUrl: postUrl,
+                postThumbnail: postThumbnail,
+                postCreator: postCreator,
+                postCreatorHandle: postCreatorHandle,
+                postPublished: postPublished,
+                postScore: postScore,
+                postMyVote: postMyVote,
+                postVoteKnown: postVoteKnown
+            })
+        }
+    }
+
+    Component {
         id: commentsComponent
-        CommentsPage {}
+        CommentsPage {
+            onUserRequested: app.openProfile(username)
+        }
     }
 }

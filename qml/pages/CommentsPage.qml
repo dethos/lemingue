@@ -15,6 +15,7 @@ Page {
     property string postUrl: ""
     property string postThumbnail: ""
     property string postCreator: ""
+    property string postCreatorHandle: ""
     property string postPublished: ""
     property int postScore: 0
     property int postMyVote: 0
@@ -32,6 +33,15 @@ Page {
 
     readonly property string markdownBase: account ? Api.normalizeInstance(account.instance) + "/" : ""
 
+    signal userRequested(string username)
+
+    function escapeHtml(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+    }
+
     // Root comments sit one step in from the post; deeper replies indent
     // further, capped so the text keeps a usable width.
     // shortcut: deeper replies share the deepest indent once the cap is reached.
@@ -39,9 +49,14 @@ Page {
     readonly property int commentIndent: units.gu(4)
 
     function postMeta() {
-        var domain = Posts.domain(page.postUrl)
-        if (!page.postCreator) return domain
-        return domain ? domain + " by " + page.postCreator : page.postCreator
+        var domain = page.escapeHtml(Posts.domain(page.postUrl))
+        var creator = page.postCreator
+            ? (page.postCreatorHandle
+                ? "<a href=\"user\">" + page.escapeHtml(page.postCreator) + "</a>"
+                : page.escapeHtml(page.postCreator))
+            : ""
+        if (!creator) return domain
+        return domain ? domain + " by " + creator : creator
     }
 
     function indentFor(depth) {
@@ -384,9 +399,12 @@ Page {
                                         ? postTime.width + parent.spacing : 0))
                                 visible: text !== ""
                                 text: page.postMeta()
+                                textFormat: Text.StyledText
+                                linkColor: theme.palette.normal.backgroundText
                                 fontSize: "small"
                                 elide: Text.ElideRight
                                 color: theme.palette.normal.backgroundSecondaryText
+                                onLinkActivated: page.userRequested(page.postCreatorHandle)
                             }
 
                             RelativeTime {
@@ -526,10 +544,15 @@ Page {
                                     width: Math.min(implicitWidth, parent.width -
                                         (commentTime.visible
                                             ? commentTime.width + parent.spacing : 0))
-                                    text: model.creator
+                                    text: model.creatorHandle
+                                        ? "<a href=\"user\">" + page.escapeHtml(model.creator) + "</a>"
+                                        : page.escapeHtml(model.creator)
+                                    textFormat: Text.StyledText
+                                    linkColor: theme.palette.normal.backgroundText
                                     fontSize: "small"
                                     elide: Text.ElideRight
                                     font.weight: Font.DemiBold
+                                    onLinkActivated: page.userRequested(model.creatorHandle)
                                 }
 
                                 RelativeTime {

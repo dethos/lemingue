@@ -20,6 +20,7 @@ test("toItem maps a CommentView to comment fields", () => {
         commentId: 7,
         body: "A reply.",
         creator: "Bob",
+        creatorHandle: "bob",
         published: "2024-06-02T10:00:00Z",
         path: "0.3.7",
         depth: 1,

@@ -19,6 +19,13 @@ function creatorName(creator) {
     return creator.display_name || creator.name || ""
 }
 
+function creatorHandle(creator) {
+    creator = creator || {}
+    var name = typeof creator.name === "string" ? creator.name : ""
+    var match = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#]+)/i.exec(String(creator.actor_id || ""))
+    return name && match ? name + "@" + match[1].toLowerCase() : name
+}
+
 function commentItem(view, kind) {
     view = view || {}
     var note = kind === "reply" ? view.comment_reply : view.person_mention
@@ -40,6 +47,7 @@ function commentItem(view, kind) {
         postUrl: externalUrl(post.url),
         body: text(comment.content),
         creator: creatorName(creator),
+        creatorHandle: creatorHandle(creator),
         creatorId: number(creator.id),
         community: text(community.title) || text(community.name),
         published: note.published || comment.published || "",
@@ -68,6 +76,7 @@ function messageItem(view) {
         postUrl: "",
         body: text(message.content),
         creator: creatorName(creator),
+        creatorHandle: creatorHandle(creator),
         creatorId: number(creator.id),
         community: "",
         published: message.published || "",

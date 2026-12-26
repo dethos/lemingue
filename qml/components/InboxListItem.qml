@@ -7,6 +7,7 @@ ListItem {
     property string kind: ""
     property string key: ""
     property string creator: ""
+    property string creatorHandle: ""
     property string community: ""
     property string title: ""
     property string body: ""
@@ -25,6 +26,7 @@ ListItem {
     signal replyRequested()
     signal readRequested()
     signal openRequested()
+    signal userRequested()
     signal submit(string text)
     signal cancelReply()
     signal composerOpened(var composer)
@@ -35,6 +37,13 @@ ListItem {
 
     onClicked: {
         if (root.hasPost) root.openRequested()
+    }
+
+    function escapeHtml(value) {
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
     }
 
     function kindLabel() {
@@ -89,10 +98,15 @@ ListItem {
 
                 Label {
                     width: parent.width - x
-                    text: root.creator
+                    text: root.creatorHandle
+                        ? "<a href=\"user\">" + root.escapeHtml(root.creator) + "</a>"
+                        : root.escapeHtml(root.creator)
+                    textFormat: Text.StyledText
+                    linkColor: theme.palette.normal.backgroundSecondaryText
                     fontSize: "small"
                     elide: Text.ElideRight
                     color: theme.palette.normal.backgroundSecondaryText
+                    onLinkActivated: root.userRequested()
                 }
             }
 

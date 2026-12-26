@@ -66,6 +66,11 @@ decisions change.
   `POST /api/v3/comment` for comments and `POST /api/v3/private_message` with
   `{ recipient_id, content }` for private messages. Inbox rows keep every item
   visible and mark unread ones with a dot and a tinted background.
+- User profiles use `GET /api/v3/user?username=…&sort=New&limit=50`, which
+  returns `person_view`, recent `posts` and `comments`; `qml/core/users.js`
+  merges the activity newest first. Profiles open from post, comment and inbox
+  author links (`ProfilePage.qml`), show the person details, and link activity
+  rows back to posts/comments. Paging is a single-page shortcut for now.
 - Article links open in the system browser until an in-app post view exists.
 - Session tokens stay in the app's AppArmor-confined settings, out of logs and
   URLs, and are removed on sign-out. UT has no Secret Service/keyring for

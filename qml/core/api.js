@@ -536,6 +536,30 @@ function createPrivateMessage(instance, token, recipientId, content, callback) {
     })
 }
 
+function userDetails(instance, token, username, callback) {
+    var name = String(username === undefined || username === null ? "" : username).trim()
+    if (!name) {
+        callback("Missing user")
+        return
+    }
+    // shortcut: newest 50 posts and comments; add paging if that becomes limiting.
+    var path = "user?username=" + encodeURIComponent(name) +
+               "&sort=New&limit=50"
+    request(instance, "GET", path, null, token, function(error, data) {
+        if (error) {
+            callback(error)
+            return
+        }
+        if (!data || !data.person_view) {
+            callback("Unexpected response from " + host(instance))
+            return
+        }
+        callback(null, data.person_view,
+                 Array.isArray(data.posts) ? data.posts : [],
+                 Array.isArray(data.comments) ? data.comments : [])
+    })
+}
+
 function login(instance, username, password, callback) {
     request(instance, "POST", "user/login", {
         username_or_email: username,
@@ -577,6 +601,7 @@ if (typeof module !== "undefined" && module.exports) {
         followCommunity: followCommunity,
         communityInfo: communityInfo,
         communityPosts: communityPosts,
+        userDetails: userDetails,
         login: login
     }
 }
