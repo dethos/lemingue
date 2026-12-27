@@ -24,7 +24,10 @@ decisions change.
 - Lemmy HTTP API v3 (JSON over HTTPS). Lemmy 1.0 still serves v3 through a
   compatibility wrapper.
 - Accounts are `{ instance, username, token }`, persisted as JSON in
-  `Qt.labs.settings`; the default account is an index into that list.
+  `Qt.labs.settings`; the default account is an index into that list. Home's
+  **Accounts** action opens `qml/pages/AccountsPage.qml` to switch accounts,
+  add another or remove one; switching resets to the selected account's home.
+  `qml/core/accounts.js` owns the add/remove index logic.
 - Login uses `POST /api/v3/user/login`. Only the JWT is stored, never the
   password.
 - The home feed uses `GET /api/v3/post/list?type_=Subscribed&sort=Hot&limit=20`

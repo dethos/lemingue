@@ -529,6 +529,59 @@ test("clampIndex keeps the default inside the list", () => {
     assert.strictEqual(accounts.clampIndex(9, 0), 0)
 })
 
+test("add appends new accounts and replaces matching ones", () => {
+    const alice = { instance: "https://lemmy.world", username: "alice", token: "a" }
+    const bob = { instance: "https://lemmy.ml", username: "bob", token: "b" }
+
+    const first = accounts.add([], alice)
+    assert.deepStrictEqual(first.accounts, [alice])
+    assert.strictEqual(first.index, 0)
+
+    const second = accounts.add(first.accounts, bob)
+    assert.deepStrictEqual(second.accounts, [alice, bob])
+    assert.strictEqual(second.index, 1)
+
+    const refreshed = accounts.add(second.accounts, {
+        instance: "https://lemmy.world",
+        username: "alice",
+        token: "new"
+    })
+    assert.strictEqual(refreshed.accounts.length, 2)
+    assert.strictEqual(refreshed.index, 0)
+    assert.strictEqual(refreshed.accounts[0].token, "new")
+})
+
+test("remove keeps the active index sensible", () => {
+    const a = { instance: "https://lemmy.world", username: "alice", token: "a" }
+    const b = { instance: "https://lemmy.ml", username: "bob", token: "b" }
+    const c = { instance: "https://lemm.ee", username: "carol", token: "c" }
+    const list = [a, b, c]
+
+    const removedBefore = accounts.remove(list, 0, 2)
+    assert.deepStrictEqual(removedBefore.accounts, [b, c])
+    assert.strictEqual(removedBefore.defaultIndex, 1)
+
+    const removedActive = accounts.remove(list, 1, 1)
+    assert.deepStrictEqual(removedActive.accounts, [a, c])
+    assert.strictEqual(removedActive.defaultIndex, 1)
+
+    const removedLast = accounts.remove(list, 2, 2)
+    assert.deepStrictEqual(removedLast.accounts, [a, b])
+    assert.strictEqual(removedLast.defaultIndex, 1)
+
+    const removedAfter = accounts.remove(list, 2, 1)
+    assert.deepStrictEqual(removedAfter.accounts, [a, b])
+    assert.strictEqual(removedAfter.defaultIndex, 1)
+
+    const removedOnly = accounts.remove([a], 0, 0)
+    assert.deepStrictEqual(removedOnly.accounts, [])
+    assert.strictEqual(removedOnly.defaultIndex, 0)
+
+    const invalid = accounts.remove(list, 9, 1)
+    assert.deepStrictEqual(invalid.accounts, list)
+    assert.strictEqual(invalid.defaultIndex, 1)
+})
+
 test("known instances are unique and non-empty", () => {
     assert.ok(accounts.knownInstances.length > 0)
     assert.strictEqual(new Set(accounts.knownInstances).size, accounts.knownInstances.length)

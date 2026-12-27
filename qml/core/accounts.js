@@ -62,11 +62,43 @@ function clampIndex(index, length) {
     return index >= length ? length - 1 : index
 }
 
+function add(accounts, account) {
+    var next = (accounts || []).slice()
+    var index = indexOf(next, account)
+    if (index >= 0) {
+        next[index] = account
+    } else {
+        next.push(account)
+        index = next.length - 1
+    }
+    return { accounts: next, index: index }
+}
+
+function remove(accounts, index, activeIndex) {
+    var next = (accounts || []).slice()
+    if (!(index >= 0) || index >= next.length) {
+        return {
+            accounts: next,
+            defaultIndex: clampIndex(activeIndex, next.length)
+        }
+    }
+    next.splice(index, 1)
+    var nextActive = activeIndex
+    if (index < activeIndex) nextActive = activeIndex - 1
+    else if (index === activeIndex) nextActive = index
+    return {
+        accounts: next,
+        defaultIndex: clampIndex(nextActive, next.length)
+    }
+}
+
 if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         knownInstances: knownInstances,
         parse: parse,
         indexOf: indexOf,
-        clampIndex: clampIndex
+        clampIndex: clampIndex,
+        add: add,
+        remove: remove
     }
 }

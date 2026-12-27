@@ -49,26 +49,30 @@ MainView {
     }
 
     function addAccount(account) {
-        var next = accounts.slice()
-        var index = Accounts.indexOf(next, account)
-        if (index >= 0) {
-            next[index] = account
-        } else {
-            next.push(account)
-            index = next.length - 1
-        }
-        accounts = next
-        defaultIndex = index
+        var result = Accounts.add(accounts, account)
+        accounts = result.accounts
+        defaultIndex = result.index
         persist()
     }
 
-    function signOut() {
-        if (accounts.length === 0) return
-        var next = accounts.slice()
-        next.splice(Math.min(defaultIndex, next.length - 1), 1)
-        accounts = next
-        defaultIndex = 0
+    function switchAccount(index) {
+        if (!(index >= 0) || index >= accounts.length) return
+        defaultIndex = index
         persist()
+        resetToHome()
+    }
+
+    function removeAccount(index) {
+        var wasActive = index === defaultIndex
+        var result = Accounts.remove(accounts, index, defaultIndex)
+        accounts = result.accounts
+        defaultIndex = result.defaultIndex
+        persist()
+        if (accounts.length === 0) {
+            Qt.callLater(app.resetToOnboarding)
+        } else if (wasActive) {
+            resetToHome()
+        }
     }
 
     function resetToHome() {
@@ -87,6 +91,14 @@ MainView {
             account: app.defaultAccount,
             username: username
         })
+    }
+
+    function openAccounts() {
+        pageStack.push(accountsComponent)
+    }
+
+    function startAddAccount() {
+        pageStack.push(onboardingComponent, { addingAccount: true })
     }
 
     PageStack {
@@ -126,10 +138,7 @@ MainView {
         id: homeComponent
         HomePage {
             account: app.defaultAccount
-            onSignOutRequested: {
-                app.signOut()
-                if (!app.defaultAccount) Qt.callLater(app.resetToOnboarding)
-            }
+            onAccountsRequested: app.openAccounts()
             onSearchRequested: pageStack.push(searchComponent, {
                 account: app.defaultAccount
             })
@@ -154,6 +163,17 @@ MainView {
                 postScore: postScore,
                 postMyVote: postMyVote
             })
+        }
+    }
+
+    Component {
+        id: accountsComponent
+        AccountsPage {
+            accounts: app.accounts
+            activeIndex: app.defaultIndex
+            onAccountSelected: app.switchAccount(index)
+            onAccountRemoved: app.removeAccount(index)
+            onAddAccountRequested: app.startAddAccount()
         }
     }
 

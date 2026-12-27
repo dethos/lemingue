@@ -1,6 +1,5 @@
 import QtQuick 2.7
 import Lomiri.Components 1.3
-import Lomiri.Components.Popups 1.3
 import "../core/api.js" as Api
 import "../core/posts.js" as Posts
 import "../components"
@@ -16,7 +15,7 @@ Page {
     property bool loadingMore: false
     property int unread: 0
 
-    signal signOutRequested()
+    signal accountsRequested()
     signal searchRequested()
     signal inboxRequested()
     signal communityRequested(int communityId)
@@ -132,9 +131,9 @@ Page {
 
         trailingActionBar.actions: [
             Action {
-                iconName: "system-log-out"
-                text: i18n.tr("Sign out")
-                onTriggered: PopupUtils.open(signOutDialogComponent)
+                iconName: "account"
+                text: i18n.tr("Accounts")
+                onTriggered: page.accountsRequested()
             },
             Action {
                 iconName: "reload"
@@ -164,29 +163,6 @@ Page {
         trailingActionBar.numberOfSlots: 4
     }
 
-    Component {
-        id: signOutDialogComponent
-
-        Dialog {
-            id: signOutDialog
-            title: i18n.tr("Sign out?")
-            text: i18n.tr("You will need to log in again to use this account.")
-
-            Button {
-                text: i18n.tr("Cancel")
-                onClicked: PopupUtils.close(signOutDialog)
-            }
-
-            Button {
-                text: i18n.tr("Sign out")
-                color: theme.palette.normal.negative
-                onClicked: {
-                    PopupUtils.close(signOutDialog)
-                    page.signOutRequested()
-                }
-            }
-        }
-    }
 
     Item {
         anchors {

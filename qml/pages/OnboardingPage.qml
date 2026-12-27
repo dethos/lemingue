@@ -6,11 +6,12 @@ import "../core/accounts.js" as Accounts
 Page {
     id: page
     property string error: ""
+    property bool addingAccount: false
     signal instanceChosen(string instance)
 
     header: PageHeader {
         id: pageHeader
-        title: i18n.tr("Lemingue")
+        title: page.addingAccount ? i18n.tr("Add account") : i18n.tr("Lemingue")
     }
 
     ListView {
@@ -33,7 +34,9 @@ Page {
             Label {
                 width: parent.width - units.gu(4)
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: i18n.tr("Log in to your instance, or pick a popular one below.")
+                text: page.addingAccount
+                    ? i18n.tr("Pick the instance for the account you want to add.")
+                    : i18n.tr("Log in to your instance, or pick a popular one below.")
                 wrapMode: Text.Wrap
             }
 
