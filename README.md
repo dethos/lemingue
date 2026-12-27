@@ -1,5 +1,7 @@
 # Lemingue for Ubuntu Touch
 
+[![Download on OpenStore](assets/openStore.svg)](https://open-store.io/app/lemingue.gv-ut/)
+
 A native, low-memory Lemmy client for Ubuntu Touch. Built with QML and the
 Lomiri UI toolkit, packaged as a click with [Clickable](https://clickable-ut.dev).
 
